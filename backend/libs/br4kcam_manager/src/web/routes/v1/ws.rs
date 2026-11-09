@@ -38,8 +38,82 @@ const MAX_INFLIGHT_REQUESTS: usize = 8;
 /// Separate pool so subscribe snapshots cannot starve interactive requests (or vice versa).
 const MAX_INFLIGHT_SNAPSHOTS: usize = 4;
 
+/// What a connection's keepalive does next.
+pub(super) enum Beat {
+    Ping,
+    Health,
+}
+
+/// The timers that keep a WebSocket connection healthy: pings, a drop when no pong comes, and
+/// the health safety net.
+pub(super) struct Keepalive {
+    last_pong_at: Instant,
+    ping: tokio::time::Interval,
+    health: tokio::time::Interval,
+}
+
+impl Keepalive {
+    pub(super) async fn new() -> Self {
+        let interval = |period| {
+            let mut interval = tokio::time::interval(period);
+            interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            interval
+        };
+        let mut keepalive = Self {
+            last_pong_at: Instant::now(),
+            ping: interval(PING_INTERVAL),
+            health: interval(HEALTH_INTERVAL),
+        };
+        // The first tick is immediate.
+        keepalive.ping.tick().await;
+        keepalive.health.tick().await;
+        keepalive
+    }
+
+    pub(super) fn pong(&mut self) {
+        self.last_pong_at = Instant::now();
+    }
+
+    /// Cancel safe, so it can be a `select!` branch.
+    pub(super) async fn next(&mut self) -> Beat {
+        tokio::select! {
+            _ = self.ping.tick() => Beat::Ping,
+            _ = self.health.tick() => Beat::Health,
+        }
+    }
+
+    /// Does what `beat` calls for. `Err` when the connection must close.
+    pub(super) async fn handle(
+        &self,
+        beat: Beat,
+        sender: &mut futures::stream::SplitSink<WebSocket, Message>,
+        connection_id: ConnectionId,
+    ) -> Result<(), SendFailure> {
+        match beat {
+            Beat::Ping => {
+                if self.last_pong_at.elapsed() > PONG_TIMEOUT {
+                    warn!("WebSocket {connection_id} timed out waiting for pong");
+                    return Err(SendFailure::Socket);
+                }
+                send_message(sender, connection_id, Message::Ping(vec![].into())).await
+            }
+            Beat::Health => {
+                // Safety net for changes that reach no notifier; the aggregator
+                // no-ops when only volatile ages moved, so clients see nothing.
+                connectivity::publish_health_if_changed().await;
+                Ok(())
+            }
+        }
+    }
+}
+
+/// Best-effort Close: the peer may already be gone, and the connection ends either way.
+pub(super) async fn close(sender: &mut futures::stream::SplitSink<WebSocket, Message>) {
+    let _ = tokio::time::timeout(WRITE_TIMEOUT, sender.send(Message::Close(None))).await;
+}
+
 /// Unregisters the connection on drop so panics cannot leak entries.
-struct ConnectionGuard(ConnectionId);
+pub(super) struct ConnectionGuard(pub(super) ConnectionId);
 
 /// Clears the lag-recovery flag when the recovery task ends or panics.
 struct LagGuard {
@@ -67,7 +141,7 @@ impl Drop for LagGuard {
 
 /// Why an outbound WebSocket message was not delivered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum SendFailure {
+pub(super) enum SendFailure {
     /// The payload could not be serialized; the socket is still usable.
     Serialize,
     /// The socket write failed; the connection is gone.
@@ -101,17 +175,11 @@ async fn websocket_connection(socket: WebSocket) {
     let lag_recovering = Arc::new(AtomicBool::new(false));
     let lag_needs_resync = Arc::new(AtomicBool::new(false));
     let close_notify = Arc::new(Notify::new());
-    let mut last_pong_at = Instant::now();
+    let mut keepalive = Keepalive::new().await;
     let mut last_stats_text: Option<String> = None;
-    let mut ping_interval = tokio::time::interval(PING_INTERVAL);
-    ping_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-    ping_interval.tick().await;
     let mut stats_interval = tokio::time::interval(STATS_INTERVAL);
     stats_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     stats_interval.tick().await;
-    let mut health_interval = tokio::time::interval(HEALTH_INTERVAL);
-    health_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-    health_interval.tick().await;
 
     if send_camera_list_event(&mut sender, connection_id).await == Err(SendFailure::Socket) {
         return;
@@ -133,11 +201,7 @@ async fn websocket_connection(socket: WebSocket) {
             _ = web::wait_shutdown() => {
                 debug!("Closing WebSocket {connection_id} for shutdown");
                 // Best-effort Close; peer may already be gone and we exit either way.
-                let _ = tokio::time::timeout(
-                    WRITE_TIMEOUT,
-                    sender.send(Message::Close(None)),
-                )
-                .await;
+                close(&mut sender).await;
                 break 'connection;
             }
             _ = close_notify.notified() => {
@@ -166,7 +230,7 @@ async fn websocket_connection(socket: WebSocket) {
                             }
                             // tungstenite answers inbound pings for us; track outbound pongs.
                             Message::Pong(_) => {
-                                last_pong_at = Instant::now();
+                                keepalive.pong();
                             }
                             Message::Ping(_) => {}
                             Message::Close(_) => break 'connection,
@@ -230,12 +294,8 @@ async fn websocket_connection(socket: WebSocket) {
                     }
                 }
             }
-            _ = ping_interval.tick() => {
-                if last_pong_at.elapsed() > PONG_TIMEOUT {
-                    warn!("WebSocket {connection_id} timed out waiting for pong");
-                    break 'connection;
-                }
-                if send_message(&mut sender, connection_id, Message::Ping(vec![].into())).await.is_err() {
+            beat = keepalive.next() => {
+                if keepalive.handle(beat, &mut sender, connection_id).await.is_err() {
                     break 'connection;
                 }
             }
@@ -250,11 +310,6 @@ async fn websocket_connection(socket: WebSocket) {
                 if send_text(&mut sender, connection_id, text).await.is_err() {
                     break 'connection;
                 }
-            }
-            _ = health_interval.tick() => {
-                // Safety net for changes that reach no notifier; the aggregator
-                // no-ops when only volatile ages moved, so clients see nothing.
-                connectivity::publish_health_if_changed().await;
             }
             health = health_receiver.recv() => {
                 match health {
@@ -671,7 +726,7 @@ fn queue_subscribe_rejected(
 }
 
 #[instrument(level = "debug", skip_all, fields(%connection_id, bytes = text.len()))]
-async fn send_text(
+pub(super) async fn send_text(
     sender: &mut futures::stream::SplitSink<WebSocket, Message>,
     connection_id: ConnectionId,
     text: String,
@@ -694,7 +749,7 @@ async fn send_text(
 }
 
 #[instrument(level = "debug", skip_all, fields(%connection_id))]
-async fn send_message(
+pub(super) async fn send_message(
     sender: &mut futures::stream::SplitSink<WebSocket, Message>,
     connection_id: ConnectionId,
     message: Message,
