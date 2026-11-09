@@ -14,6 +14,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
+use br4kcam_api::CameraStateEvent;
 use br4kcam_api::pro::{
     Aperture, ExposureMode, ExposureWarning, FullGain, MaxIso, ProCapabilities, ProSettings,
     ProState, Range, WhiteBalance, WhiteBalanceScene,
@@ -288,6 +289,39 @@ async fn state(camera_uuid: Uuid) -> Result<ProState, ControlError> {
         (state.focus, state.zoom, state.tilt) = actuators.read(positions);
     }
     Ok(state)
+}
+
+/// [`state`] as the cached `snapshot` has it, without asking the camera or the autopilot: the
+/// settings and the lens positions, and what the image pipeline reports when `isp` (from
+/// [`isp_readings`]) is given. `None` before the image parameters are cached.
+pub(crate) fn cached_state(
+    snapshot: &CameraStateEvent,
+    isp: Option<&HashMap<String, i64>>,
+) -> Option<ProState> {
+    let mut state = state_of(snapshot.base_parameters.as_ref()?);
+    if let Some(isp) = isp {
+        apply_isp_info(&mut state, isp);
+    }
+    let config = snapshot
+        .actuators_config
+        .clone()
+        .and_then(|config| serde_json::from_value::<ActuatorsConfig>(config).ok());
+    if let Some(config) = config {
+        let positions = snapshot
+            .actuators_state
+            .clone()
+            .and_then(|positions| serde_json::from_value(positions).ok())
+            .unwrap_or_default();
+        (state.focus, state.zoom, state.tilt) = Actuators::from_config(&config).read(positions);
+    }
+    Some(state)
+}
+
+/// What the camera's image pipeline reports now, by field name (see [`isp_info`]).
+pub(crate) async fn isp_readings(camera_uuid: Uuid) -> Result<HashMap<String, i64>, ControlError> {
+    read_camera(camera_uuid, CameraAction::GetIspInfo)
+        .await
+        .map(|info| isp_info(&info))
 }
 
 /// Applies `settings`, validating everything before anything is written, and answers the
