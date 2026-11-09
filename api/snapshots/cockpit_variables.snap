@@ -1,0 +1,30 @@
+---
+source: backend/libs/br4kcam_manager/src/web/routes/v1/cockpit_ws.rs
+expression: "all.join(\"\\n\")"
+---
+external/4k-cam/00000000-0000-0000-0000-000000000000/color-temperature: number
+external/4k-cam/00000000-0000-0000-0000-000000000000/connectivity: string
+external/4k-cam/00000000-0000-0000-0000-000000000000/exposure/compensation: number
+external/4k-cam/00000000-0000-0000-0000-000000000000/exposure/iso: number
+external/4k-cam/00000000-0000-0000-0000-000000000000/exposure/max-iso: string
+external/4k-cam/00000000-0000-0000-0000-000000000000/exposure/max-shutter: string
+external/4k-cam/00000000-0000-0000-0000-000000000000/exposure/mode: string
+external/4k-cam/00000000-0000-0000-0000-000000000000/exposure/shutter: string
+external/4k-cam/00000000-0000-0000-0000-000000000000/exposure/warning: string
+external/4k-cam/00000000-0000-0000-0000-000000000000/lens/focus: number
+external/4k-cam/00000000-0000-0000-0000-000000000000/lens/tilt: number
+external/4k-cam/00000000-0000-0000-0000-000000000000/lens/zoom: number
+external/4k-cam/00000000-0000-0000-0000-000000000000/stream-ok: boolean
+external/4k-cam/00000000-0000-0000-0000-000000000000/white-balance/blue: number
+external/4k-cam/00000000-0000-0000-0000-000000000000/white-balance/green: number
+external/4k-cam/00000000-0000-0000-0000-000000000000/white-balance/kelvin: number
+external/4k-cam/00000000-0000-0000-0000-000000000000/white-balance/mode: string
+external/4k-cam/00000000-0000-0000-0000-000000000000/white-balance/red: number
+external/4k-cam/00000000-0000-0000-0000-000000000000/white-balance/scene: string
+external/4k-cam/system/autopilot: string
+external/4k-cam/system/cameras-discovered: number
+external/4k-cam/system/cameras-missing: number
+external/4k-cam/system/lua-script: string
+external/4k-cam/system/lua-scripting-disabled: boolean
+external/4k-cam/system/mcm: string
+external/4k-cam/system/parameters-drifted: boolean
