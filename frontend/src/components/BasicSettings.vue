@@ -261,6 +261,7 @@
         <BlueButtonGroup
           :key="selectedLens"
           label="Lens"
+          info-tooltip="The lens fitted to this camera. It sets which servos the setup configures."
           :disabled="hardwareSetupControlsDisabled"
           :button-items="lensButtonItems"
           theme="dark"
@@ -322,17 +323,21 @@
             {{ setupPreviewError }}
           </p>
           <div class="flex flex-row gap-3 mt-5 justify-end">
-            <BlueButton
-              :disabled="hardwareSetupControlsDisabled"
-              density="compact"
-              theme="dark"
-              @click="showAdvancedHardware = true"
-            >
-              Advanced setup
-            </BlueButton>
             <BlueTooltip
-              text="Disabled while the vehicle is armed"
-              :disabled="!vehicleArmed"
+              text="Choose the PWM channels and limits yourself"
+              theme="dark"
+            >
+              <BlueButton
+                :disabled="hardwareSetupControlsDisabled"
+                density="compact"
+                theme="dark"
+                @click="showAdvancedHardware = true"
+              >
+                Advanced setup
+              </BlueButton>
+            </BlueTooltip>
+            <BlueTooltip
+              :text="vehicleArmed ? 'Disabled while the vehicle is armed' : 'Set up the lens, channels and script as recommended'"
             >
               <BlueButton
                 variant="filled"
@@ -361,6 +366,7 @@
             >
               <BlueSelect
                 v-model="intendedFocusAndZoomParams.focus_channel"
+                info-tooltip="Navigator PWM output channel wired to the focus servo."
                 :disabled="hardwareSetupControlsDisabled"
                 label="PWM Output Channel"
                 :items="availableServoChannelOptions"
@@ -373,6 +379,7 @@
                   Min (µs)
                   <BlueInput
                     v-model="focusChannelMin"
+                    info-tooltip="The minimum PWM pulse width for the focus servo, in µs."
                     name="focus-channel-min"
                     :disabled="hardwareSetupControlsDisabled"
                     type="number"
@@ -384,6 +391,7 @@
                   Trim (µs)
                   <BlueInput
                     v-model="focusChannelTrim"
+                    info-tooltip="The centre (trim) PWM pulse width for the focus servo, in µs."
                     name="focus-channel-trim"
                     :disabled="hardwareSetupControlsDisabled"
                     type="number"
@@ -395,6 +403,7 @@
                   Max (µs)
                   <BlueInput
                     v-model="focusChannelMax"
+                    info-tooltip="The maximum PWM pulse width for the focus servo, in µs."
                     name="focus-channel-max"
                     :disabled="hardwareSetupControlsDisabled"
                     type="number"
@@ -407,6 +416,7 @@
                 Focus Margin Gain
                 <BlueInput
                   v-model="focusMarginGain"
+                  info-tooltip="Focus margin gain used by the focus/zoom correlation script."
                   name="focus-margin-gain"
                   :disabled="hardwareSetupControlsDisabled"
                   type="number"
@@ -425,6 +435,7 @@
             >
               <BlueSelect
                 v-model="intendedFocusAndZoomParams.zoom_channel"
+                info-tooltip="Navigator PWM output channel wired to the zoom servo."
                 :disabled="hardwareSetupControlsDisabled"
                 label="PWM Output Channel"
                 :items="availableServoChannelOptions"
@@ -437,6 +448,7 @@
                   Min (µs)
                   <BlueInput
                     v-model="zoomChannelMin"
+                    info-tooltip="The minimum PWM pulse width for the zoom servo, in µs."
                     name="zoom-channel-min"
                     :disabled="hardwareSetupControlsDisabled"
                     type="number"
@@ -448,6 +460,7 @@
                   Trim (µs)
                   <BlueInput
                     v-model="zoomChannelTrim"
+                    info-tooltip="The centre (trim) PWM pulse width for the zoom servo, in µs."
                     name="zoom-channel-trim"
                     :disabled="hardwareSetupControlsDisabled"
                     type="number"
@@ -459,6 +472,7 @@
                   Max (µs)
                   <BlueInput
                     v-model="zoomChannelMax"
+                    info-tooltip="The maximum PWM pulse width for the zoom servo, in µs."
                     name="zoom-channel-max"
                     :disabled="hardwareSetupControlsDisabled"
                     type="number"
@@ -478,6 +492,7 @@
             >
               <BlueSelect
                 v-model="intendedFocusAndZoomParams.script_channel"
+                info-tooltip="Navigator PWM input channel read by the focus/zoom correlation script."
                 :disabled="hardwareSetupControlsDisabled"
                 label="PWM Input Channel"
                 :items="availableServoChannelOptions"
@@ -490,6 +505,7 @@
                   Min (µs)
                   <BlueInput
                     v-model="scriptChannelMin"
+                    info-tooltip="The minimum PWM pulse width of the script channel, in µs."
                     name="script-channel-min"
                     :disabled="hardwareSetupControlsDisabled"
                     type="number"
@@ -501,6 +517,7 @@
                   Trim (µs)
                   <BlueInput
                     v-model="scriptChannelTrim"
+                    info-tooltip="The centre (trim) PWM pulse width of the script channel, in µs."
                     name="script-channel-trim"
                     :disabled="hardwareSetupControlsDisabled"
                     type="number"
@@ -512,6 +529,7 @@
                   Max (µs)
                   <BlueInput
                     v-model="scriptChannelMax"
+                    info-tooltip="The maximum PWM pulse width of the script channel, in µs."
                     name="script-channel-max"
                     :disabled="hardwareSetupControlsDisabled"
                     type="number"
@@ -523,6 +541,7 @@
               <div class="flex flex-col gap-[15px]">
                 <BlueSelect
                   v-model="intendedFocusAndZoomParams.camera_id"
+                  info-tooltip="The camera this setup applies to. Fixed."
                   :disabled="props.disabled || true"
                   label="Camera ID"
                   :items="cameraIdOptions"
@@ -530,6 +549,7 @@
                 />
                 <BlueSwitch
                   v-model="intendedFocusAndZoomParams.enable_focus_and_zoom_correlation"
+                  info-tooltip="Keeps the focus matched to the zoom while you zoom."
                   :disabled="hardwareSetupControlsDisabled"
                   name="focus-zoom-correlation"
                   label="Focus/Zoom Correlation"
@@ -548,6 +568,7 @@
           >
             <BlueSelect
               v-model="intendedFocusAndZoomParams.tilt_channel"
+              info-tooltip="Navigator PWM output channel wired to the tilt servo."
               :disabled="hardwareSetupControlsDisabled"
               label="PWM Output Channel"
               :items="availableServoChannelOptions"
@@ -560,6 +581,7 @@
                 Min (µs)
                 <BlueInput
                   v-model="tiltChannelMin"
+                  info-tooltip="The minimum PWM pulse width for the tilt servo, in µs."
                   name="tilt-channel-min"
                   :disabled="hardwareSetupControlsDisabled"
                   type="number"
@@ -571,6 +593,7 @@
                 Trim (µs)
                 <BlueInput
                   v-model="tiltChannelTrim"
+                  info-tooltip="The centre (trim) PWM pulse width for the tilt servo, in µs."
                   name="tilt-channel-trim"
                   :disabled="hardwareSetupControlsDisabled"
                   type="number"
@@ -582,6 +605,7 @@
                 Max (µs)
                 <BlueInput
                   v-model="tiltChannelMax"
+                  info-tooltip="The maximum PWM pulse width for the tilt servo, in µs."
                   name="tilt-channel-max"
                   :disabled="hardwareSetupControlsDisabled"
                   type="number"
@@ -595,6 +619,7 @@
                 Pitch Min (°)
                 <BlueInput
                   v-model="tiltMntPitchMin"
+                  info-tooltip="The lowest mount pitch, in degrees."
                   name="tilt-mnt-pitch-min"
                   :disabled="hardwareSetupControlsDisabled"
                   type="number"
@@ -606,6 +631,7 @@
                 Pitch Max (°)
                 <BlueInput
                   v-model="tiltMntPitchMax"
+                  info-tooltip="The highest mount pitch, in degrees."
                   name="tilt-mnt-pitch-max"
                   :disabled="hardwareSetupControlsDisabled"
                   type="number"
@@ -617,6 +643,7 @@
             <div class="flex flex-col gap-[15px]">
               <BlueSwitch
                 v-model="intendedFocusAndZoomParams.tilt_channel_reversed"
+                info-tooltip="Reverses the tilt direction."
                 :disabled="hardwareSetupControlsDisabled"
                 name="tilt-channel-reversed"
                 label="Reverse Direction"
@@ -624,6 +651,7 @@
               />
               <BlueSelect
                 v-model="intendedFocusAndZoomParams.tilt_mnt_type"
+                info-tooltip="The type of tilt mount: servo or brushless PWM."
                 :disabled="hardwareSetupControlsDisabled"
                 label="Mount Type"
                 :items="mountTypeOptions"
@@ -647,17 +675,21 @@
               {{ setupPreviewError }}
             </p>
             <div class="flex flex-row gap-3 justify-end">
-              <BlueButton
-                :disabled="hardwareSetupControlsDisabled"
-                density="compact"
-                theme="dark"
-                @click="showAdvancedHardware = false"
-              >
-                Back to simple
-              </BlueButton>
               <BlueTooltip
-                text="Disabled while the vehicle is armed"
-                :disabled="!vehicleArmed"
+                text="Go back to the recommended setup"
+                theme="dark"
+              >
+                <BlueButton
+                  :disabled="hardwareSetupControlsDisabled"
+                  density="compact"
+                  theme="dark"
+                  @click="showAdvancedHardware = false"
+                >
+                  Back to simple
+                </BlueButton>
+              </BlueTooltip>
+              <BlueTooltip
+                :text="vehicleArmed ? 'Disabled while the vehicle is armed' : 'Save your channel setup to the autopilot'"
               >
                 <BlueButton
                   variant="filled"
@@ -1040,11 +1072,13 @@ const selectedLensIsFixedFocus = computed(() => selectedLens.value === 'FixedFoc
 const lensButtonItems = computed(() => [
   {
     name: 'Motorized focus & zoom',
+    tooltip: 'The lens has focus and zoom servos',
     preSelected: selectedLens.value === 'Motorized',
     onSelected: () => { stagedLens.value = 'Motorized' },
   },
   {
     name: 'Fixed focus',
+    tooltip: 'The lens has no focus or zoom servo',
     preSelected: selectedLens.value === 'FixedFocus',
     onSelected: () => { stagedLens.value = 'FixedFocus' },
   },
