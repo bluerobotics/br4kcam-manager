@@ -38,6 +38,7 @@ pub enum AdvancedDisplayColorBlackValue {
     #[default]
     Color = 0,
     Auto = 1,
+    BlackAndWhite = 2,
 }
 
 #[derive(Default, Debug, Clone, PartialEq, Serialize_repr, Deserialize_repr, TS)]
