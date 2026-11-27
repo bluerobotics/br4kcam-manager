@@ -8,7 +8,7 @@ export type AdvancedDisplayAntiflickerValue = 0 /* Close */ | 1 /* Auto */ | 2 /
 
 export type AdvancedDisplayAutoIrisValue = 0 /* Open */ | 1 /* Close */ | 2 /* Manual */;
 
-export type AdvancedDisplayColorBlackValue = 0 /* Color */ | 1 /* Auto */;
+export type AdvancedDisplayColorBlackValue = 0 /* Color */ | 1 /* Auto */ | 2 /* BlackAndWhite */;
 
 export type AdvancedDisplayFlipValue = 0 /* Open */ | 1 /* Close */;
 
