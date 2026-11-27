@@ -111,6 +111,7 @@ export type BaseParameterSetting = {
     max_exposure: BaseMaxExposureValue | null,
     set_default: number | null,
     antiFog: BaseAntiFogValue | null,
+    frameTurbo: BaseFrameTurboValue | null,
     frameTurbo_pro: BaseFrameTurboValue | null,
     sceneMode: BaseSceneModeValue | null,
     AE_strategy_mode: BaseAutoExposureStrategyModeValue | null,

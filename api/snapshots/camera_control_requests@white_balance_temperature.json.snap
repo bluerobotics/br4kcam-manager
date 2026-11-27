@@ -17,6 +17,7 @@ CameraControl {
             max_exposure: None,
             set_default: None,
             anti_fog: None,
+            frame_turbo: None,
             frame_turbo_pro: None,
             scene_mode: None,
             auto_exposure_strategy_mode: None,
