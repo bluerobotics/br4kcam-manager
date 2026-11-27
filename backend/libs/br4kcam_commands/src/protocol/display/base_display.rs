@@ -29,10 +29,13 @@ pub struct BaseParameterSetting {
     #[serde(rename = "antiFog")]
     #[serde(alias = "anti_fog")]
     pub anti_fog: Option<BaseAntiFogValue>,
-    /// Frame Turbo.
-    #[serde(rename = "frameTurbo_pro")]
-    #[serde(alias = "frameTurbo")]
+    /// Frame Turbo. The camera restarts the stream on a change.
+    #[serde(rename = "frameTurbo")]
     #[serde(alias = "frame_turbo")]
+    pub frame_turbo: Option<BaseFrameTurboValue>,
+    /// Read-only: `1` when the camera supports ultra high frame rates for `frameTurbo`.
+    #[serde(rename = "frameTurbo_pro")]
+    #[serde(alias = "frame_turbo_pro")]
     pub frame_turbo_pro: Option<BaseFrameTurboValue>,
     /// Scene Mode. Note: this is not working, use the `AdvanceParameterSetting::sene_mode` instead
     #[serde(rename = "sceneMode")]
@@ -330,6 +333,26 @@ mod tests {
         assert_eq!(wire, BaseExposureTimeValue::ALL.to_vec());
         assert_eq!(BaseExposureTimeValue::_100000.denominator(), 100_000);
         assert_eq!(BaseExposureTimeValue::_1000.denominator(), 1000);
+    }
+
+    #[test]
+    fn frame_turbo_and_its_capability_bit_can_come_together() {
+        let json = json!({"frameTurbo": 2, "frameTurbo_pro": 1}).to_string();
+        let parsed: BaseParameterSetting = deserialize(&json).unwrap();
+        assert_eq!(
+            parsed.frame_turbo,
+            Some(BaseFrameTurboValue::UltraHighFrameRates)
+        );
+        assert_eq!(
+            parsed.frame_turbo_pro,
+            Some(BaseFrameTurboValue::HighFrameRates)
+        );
+        let written = serde_json::to_value(BaseParameterSetting {
+            frame_turbo: Some(BaseFrameTurboValue::Close),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(written, json!({"frameTurbo": 0}));
     }
 
     #[test]

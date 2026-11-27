@@ -37,6 +37,7 @@ CameraControl {
             anti_fog: Some(
                 Close,
             ),
+            frame_turbo: None,
             frame_turbo_pro: Some(
                 Close,
             ),
