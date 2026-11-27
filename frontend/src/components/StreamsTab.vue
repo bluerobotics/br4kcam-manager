@@ -18,9 +18,16 @@
         v-model="selectedVideoParameters.encode_type"
         :items="encodeTypeOptions"
         :disabled="controlsDisabled"
-        label="Encode Type"
+        label="Video Coding"
+        info-tooltip="Chooses the video codec for this stream. MJPEG does not work in Cockpit through WebRTC."
         theme="dark"
       />
+      <div
+        v-if="selectedVideoParameters.encode_type === VideoEncodeTypeValue.Mjpeg"
+        class="rounded-[6px] border border-[#FB8C0055] bg-[#FB8C0022] p-3 text-sm text-[#FFB74D]"
+      >
+        MJPEG does not work in Cockpit through WebRTC.
+      </div>
       <BlueSelect
         v-model="selectedResolutionKey"
         :items="resolutionOptions"
@@ -124,8 +131,19 @@ const props = defineProps<{
 const processingUpdate = ref<boolean>(false)
 
 const channelOptions = enumToOptions(VideoChannelValue)
-const encodeProfileOptions = enumToOptions(VideoEncodingProfileValue)
-const encodeTypeOptions = enumToOptions(VideoEncodeTypeValue)
+// The camera's web UI offers High Profile only with H.264.
+const encodeProfileOptions = computed(() =>
+  enumToOptions(VideoEncodingProfileValue).filter(
+    (option) =>
+      option.value !== VideoEncodingProfileValue.HighProfile ||
+      selectedVideoParameters.value.encode_type == null ||
+      selectedVideoParameters.value.encode_type === VideoEncodeTypeValue.H264,
+  ),
+)
+const encodeTypeOptions = enumToOptions(VideoEncodeTypeValue).map((option) => ({
+  ...option,
+  name: ({ [VideoEncodeTypeValue.H264]: 'H.264', [VideoEncodeTypeValue.Mjpeg]: 'MJPEG', [VideoEncodeTypeValue.H265]: 'H.265', [VideoEncodeTypeValue.H265Plus]: 'H.265+' } as Record<number, string>)[option.value],
+}))
 const rcModeOptions = enumToOptions(VideoRcModeValue)
 
 const controlsDisabled = computed(() => props.disabled || processingUpdate.value)
