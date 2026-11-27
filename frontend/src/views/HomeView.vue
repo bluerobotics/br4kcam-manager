@@ -149,6 +149,7 @@
           :one-push-awb="onePushAwb"
           :backend-connected="backendConnected"
           :welcome-overlay-unblocked="welcomeOverlayUnblocked"
+          @error="warningToastMessage = $event"
         />
       </div>
       <div v-if="configMode === 'advanced'">
@@ -624,7 +625,7 @@ watchEffect(() => {
 const configButtons = [
   {
     name: 'Basic',
-    tooltip: 'Basic setup for the 4K Cam',
+    tooltip: 'Exposure, white balance, lens and hardware setup for the 4K Cam',
     onSelected: () => (configMode.value = 'basic'),
     preSelected: true,
   },
