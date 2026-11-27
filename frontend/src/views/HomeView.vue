@@ -96,14 +96,19 @@
           <span>
             The backend was updated while this page was open. Reload to load the matching UI.
           </span>
-          <BlueButton
-            density="compact"
+          <BlueTooltip
+            text="Reload the page to load the UI that matches the backend"
             theme="dark"
-            class="shrink-0"
-            @click="reloadPage"
           >
-            Reload
-          </BlueButton>
+            <BlueButton
+              density="compact"
+              theme="dark"
+              class="shrink-0"
+              @click="reloadPage"
+            >
+              Reload
+            </BlueButton>
+          </BlueTooltip>
         </div>
       </div>
       <div
