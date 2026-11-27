@@ -105,7 +105,12 @@ pub enum AdvancedDisplaySceneModeValue {
 pub enum AdvancedDisplayHlcEnableValue {
     #[default]
     Close = 0,
+    /// The vendor UI calls it "High".
     Open = 1,
+    Middle = 2,
+    Low = 3,
+    MiddleHigh = 4,
+    MiddleLow = 5,
 }
 
 #[derive(Default, Debug, Clone, PartialEq, Serialize_repr, Deserialize_repr, TS)]

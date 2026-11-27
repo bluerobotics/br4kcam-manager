@@ -12,7 +12,7 @@ export type AdvancedDisplayColorBlackValue = 0 /* Color */ | 1 /* Auto */ | 2 /*
 
 export type AdvancedDisplayFlipValue = 0 /* Open */ | 1 /* Close */;
 
-export type AdvancedDisplayHlcEnableValue = 0 /* Close */ | 1 /* Open */;
+export type AdvancedDisplayHlcEnableValue = 0 /* Close */ | 1 /* Open */ | 2 /* Middle */ | 3 /* Low */ | 4 /* MiddleHigh */ | 5 /* MiddleLow */;
 
 export type AdvancedDisplayIRCUTLevelValue = 0 /* LowLevel */ | 1 /* HighLevel */;
 
