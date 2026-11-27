@@ -186,7 +186,7 @@ export type FirmwareUpdate = {
 
 export type VideoChannelValue = 0 /* MainStream */ | 1 /* AuxiliaryStream */ | 2 /* ThirdStream */;
 
-export type VideoEncodeTypeValue = 1 /* H264 */ | 5 /* H265 */;
+export type VideoEncodeTypeValue = 1 /* H264 */ | 3 /* Mjpeg */ | 5 /* H265 */ | 6 /* H265Plus */;
 
 export type VideoEncodingProfileValue = 0 /* Baseline */ | 1 /* MainProfile */ | 2 /* HighProfile */;
 

@@ -66,7 +66,9 @@ pub enum VideoEncodingProfileValue {
 pub enum VideoEncodeTypeValue {
     #[default]
     H264 = 1,
+    Mjpeg = 3,
     H265 = 5,
+    H265Plus = 6,
 }
 
 #[derive(Default, Debug, Clone, PartialEq, Serialize_repr, Deserialize_repr, TS)]
