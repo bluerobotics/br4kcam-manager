@@ -11,7 +11,8 @@
         v-model="selectedVideoParameters.encode_profile"
         :items="encodeProfileOptions"
         :disabled="controlsDisabled"
-        label="Encode Profile"
+        label="Encoding Scheme"
+        info-tooltip="Chooses the H.264 or H.265 encoder profile for this stream."
         theme="dark"
       />
       <BlueSelect
@@ -33,6 +34,7 @@
         :items="resolutionOptions"
         :disabled="controlsDisabled"
         label="Resolution"
+        info-tooltip="Sets the picture size of this stream."
         theme="dark"
       />
       <BlueSelect
@@ -40,6 +42,7 @@
         :items="rcModeOptions"
         :disabled="controlsDisabled"
         label="Bitrate Type"
+        info-tooltip="Chooses constant or variable bitrate."
         theme="dark"
       />
       <BlueInput
@@ -47,7 +50,8 @@
         name="stream-bitrate"
         width="240px"
         :disabled="controlsDisabled"
-        label="Bitrate"
+        label="Video Bit Rate"
+        info-tooltip="Sets the target video bitrate of this stream, in kbps."
         suffix="kbps"
         type="number"
         :min="1024"
@@ -61,6 +65,7 @@
         width="240px"
         :disabled="controlsDisabled"
         label="Frame Rate"
+        info-tooltip="Sets the frames per second of this stream."
         type="number"
         :min="1"
         :max="selectedVideoParameters.max_framerate"
@@ -72,6 +77,7 @@
         width="240px"
         :disabled="controlsDisabled"
         label="I-Frame Interval (GOP)"
+        info-tooltip="Sets the number of frames between full key frames."
         type="number"
         :min="1"
         :max="100"
@@ -82,21 +88,26 @@
     <div class="my-3 border-t border-[#ffffff14]" />
 
     <div class="flex justify-end px-13">
-      <BlueButton
-        variant="filled"
+      <BlueTooltip
+        text="Saves the stream settings to the camera. It restarts the camera if needed."
         theme="dark"
-        :loading="processingUpdate"
-        :disabled="controlsDisabled"
-        @click="updateVideoParameters"
       >
-        {{
-          processingUpdate
-            ? "Processing..."
-            : needs_restart
-              ? "Apply and Restart"
-              : "Apply"
-        }}
-      </BlueButton>
+        <BlueButton
+          variant="filled"
+          theme="dark"
+          :loading="processingUpdate"
+          :disabled="controlsDisabled"
+          @click="updateVideoParameters"
+        >
+          {{
+            processingUpdate
+              ? "Processing..."
+              : needs_restart
+                ? "Apply and Restart"
+                : "Apply"
+          }}
+        </BlueButton>
+      </BlueTooltip>
     </div>
   </div>
 </template>
@@ -106,6 +117,7 @@ import {
   BlueButton,
   BlueInput,
   BlueTabs,
+  BlueTooltip,
   type BlueTab,
 } from '@bluerobotics/bluevue'
 import BlueSelect from '@/components/common/BlueSelect.vue'
