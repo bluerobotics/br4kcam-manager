@@ -11,30 +11,40 @@
         The camera will be unavailable for a few minutes. Do not power off the vehicle during the update.
       </span>
       <div class="flex shrink-0 gap-2">
-        <BlueButton
-          density="compact"
+        <BlueTooltip
+          :text="confirming ? 'Go back without updating.' : 'Hide this notice for now.'"
           theme="dark"
-          :disabled="disabled"
-          @click="confirming ? (confirming = false) : (newer = null)"
         >
-          {{ confirming ? 'Cancel' : 'Not now' }}
-        </BlueButton>
-        <BlueButton
-          density="compact"
-          variant="filled"
+          <BlueButton
+            density="compact"
+            theme="dark"
+            :disabled="disabled"
+            @click="confirming ? (confirming = false) : (newer = null)"
+          >
+            {{ confirming ? 'Cancel' : 'Not now' }}
+          </BlueButton>
+        </BlueTooltip>
+        <BlueTooltip
+          :text="confirming ? 'Start the firmware update now.' : 'Ask to update the camera firmware.'"
           theme="dark"
-          :disabled="disabled"
-          @click="confirming ? update() : (confirming = true)"
         >
-          {{ confirming ? 'Update now' : 'Update firmware' }}
-        </BlueButton>
+          <BlueButton
+            density="compact"
+            variant="filled"
+            theme="dark"
+            :disabled="disabled"
+            @click="confirming ? update() : (confirming = true)"
+          >
+            {{ confirming ? 'Update now' : 'Update firmware' }}
+          </BlueButton>
+        </BlueTooltip>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { BlueButton } from '@bluerobotics/bluevue'
+import { BlueButton, BlueTooltip } from '@bluerobotics/bluevue'
 import { ref, watch } from 'vue'
 import { backendClient } from '@/utils/backendClient'
 import { newerFirmware } from '@/utils/firmwareVersion'
