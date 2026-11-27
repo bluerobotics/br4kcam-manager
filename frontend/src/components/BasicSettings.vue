@@ -24,160 +24,21 @@
         </BlueButton>
       </div>
     </div>
-    <BlueExpansiblePanel
-      title="Image"
-      :expanded="panelsOpen.image"
-      body-class="px-13 pt-4 pb-4"
-      theme="dark"
-      @update:expanded="panelsOpen.image = $event"
+    <ProControls
+      :selected-camera-uuid="selectedCameraUuid"
+      :disabled="isConfigured !== true || cameraControlsDisabled"
+      :one-push-awb="onePushAwb"
+      @error="emit('error', $event)"
     >
-      <BlueButtonGroup
-        label="Water environment white balance"
-        :disabled="isConfigured !== true || cameraControlsDisabled || wbBusy"
-        :button-items="WhiteBalanceSceneButtonItems"
-        theme="dark"
-        type="switch"
-      />
-      <BlueButtonGroup
-        label="White balance mode"
-        :disabled="isConfigured !== true || cameraControlsDisabled || wbBusy"
-        :button-items="whiteBalanceModeButtonItems"
-        theme="dark"
-        type="switch"
-      />
-      <div class="flex flex-col items-end">
-        <BlueButton
-          :disabled="cameraControlsDisabled || wbBusy"
-          :loading="wbBusy"
-          density="regular"
-          theme="dark"
-          class="max-w-full"
-          @click="doWhiteBalance"
+      <template #tilt>
+        <HintRow
+          label="Stabilize mount"
+          :help="HELP.stabilizeMount"
         >
-          {{ onePushLabel }}
-        </BlueButton>
-      </div>
-      <div
-        v-if="baseParams.auto_awb === BaseAutoWhiteBalanceModeValue.Manual"
-        class="flex flex-col items-end gap-[15px]"
-      >
-        <BlueSlider
-          v-model="baseParams.awb_red"
-          :disabled="isConfigured !== true || cameraControlsDisabled || wbBusy"
-          name="red"
-          label="Red"
-          :min="0"
-          :max="255"
-          :step="1"
-          :keyboard-step-multiplier-limit="2"
-          theme="dark"
-          value-weight="regular"
-          label-width="130px"
-          @update:model-value="updateBaseParameter('awb_red', $event as number)"
-        />
-        <BlueSlider
-          v-model="baseParams.awb_blue"
-          :disabled="isConfigured !== true || cameraControlsDisabled || wbBusy"
-          name="blue"
-          label="Blue"
-          :min="0"
-          :max="255"
-          :step="1"
-          :keyboard-step-multiplier-limit="2"
-          theme="dark"
-          value-weight="regular"
-          label-width="130px"
-          @update:model-value="updateBaseParameter('awb_blue', $event as number)"
-        />
-      </div>
-    </BlueExpansiblePanel>
-    <BlueExpansiblePanel
-      title="Actuators"
-      :expanded="panelsOpen.actuators"
-      body-class="px-13 pt-4 pb-4"
-      theme="dark"
-      @update:expanded="panelsOpen.actuators = $event"
-    >
-      <BlueSlider
-        v-if="actuatorsState && !savedLensIsFixedFocus"
-        v-model="actuatorsState.focus"
-        :disabled="actuatorControlsDisabled"
-        name="focus"
-        label="Focus"
-        :min="0"
-        :max="100"
-        :step="0.1"
-        :keyboard-step-multiplier-limit="8"
-        :format-display="formatFocusValue"
-        :scale-fn="scaleFocus"
-        :unscale-fn="unscaleFocus"
-        label-min="Close"
-        label-max="Far"
-        theme="dark"
-        value-weight="regular"
-        label-width="130px"
-        @update:model-value="updateActuatorsState('focus', $event as number)"
-      />
-      <BlueSlider
-        v-if="actuatorsState && !savedLensIsFixedFocus"
-        v-model="actuatorsState.zoom"
-        :disabled="actuatorControlsDisabled"
-        name="zoom"
-        label="Zoom"
-        :min="0"
-        :max="100"
-        :step="1"
-        :format-display="formatZoomValue"
-        :scale-fn="scaleZoom"
-        :unscale-fn="unscaleZoom"
-        :keyboard-step-multiplier-limit="1"
-        label-min="1x"
-        label-max="2x"
-        theme="dark"
-        value-weight="regular"
-        label-width="130px"
-        @update:model-value="updateActuatorsState('zoom', $event as number)"
-      />
-      <BlueSlider
-        v-if="actuatorsState"
-        v-model="actuatorsState.tilt"
-        :disabled="actuatorControlsDisabled"
-        name="tilt"
-        label="Tilt"
-        :min="0"
-        :max="100"
-        :step="1"
-        :format-display="formatTiltValue"
-        :scale-fn="scaleTilt"
-        :unscale-fn="unscaleTilt"
-        :label-min="tiltLabelMin"
-        :label-max="tiltLabelMax"
-        theme="dark"
-        value-weight="regular"
-        label-width="130px"
-        @update:model-value="updateActuatorsState('tilt', $event as number)"
-      />
-      <BlueExpansiblePanel
-        title="more"
-        header-align="end"
-        body-class="pt-4 pb-0"
-        :expanded="panelsOpen.actuatorsMore"
-        theme="dark"
-        @update:expanded="panelsOpen.actuatorsMore = $event"
-      >
-        <div class="flex flex-col gap-[15px]">
-          <BlueSwitch
-            v-if="!savedLensIsFixedFocus"
-            v-model="currentFocusAndZoomParams.enable_focus_and_zoom_correlation"
-            :disabled="actuatorControlsDisabled"
-            name="focus-zoom-correlation"
-            label="Enable focus and zoom correlation"
-            theme="dark"
-            @update:model-value="updateActuatorsConfig('enable_focus_and_zoom_correlation', $event)"
-          />
           <BlueTooltip
             text="Disabled while the vehicle is armed"
             :disabled="!vehicleArmed"
+            class="block w-full"
           >
             <BlueSwitch
               :key="tiltStabilizationSwitchKey"
@@ -189,59 +50,9 @@
               @update:model-value="requestAutopilotRestart(() => updateTiltStabilization($event as boolean))"
             />
           </BlueTooltip>
-        </div>
-      </BlueExpansiblePanel>
-    </BlueExpansiblePanel>
-    <BlueExpansiblePanel
-      title="Video"
-      :expanded="panelsOpen.video"
-      body-class="px-13 pt-4 pb-4"
-      theme="dark"
-      @update:expanded="panelsOpen.video = $event"
-    >
-      <BlueSelect
-        v-model="selectedVideoResolution"
-        :disabled="isConfigured !== true || cameraControlsDisabled"
-        label="Resolution"
-        :items="resolutionOptions || [{ name: 'No resolutions available', value: null }]"
-        theme="dark"
-        @update:model-value="(value: any) => handleVideoChanges('resolution', value)"
-      />
-      <BlueSelect
-        v-model="selectedVideoBitrate"
-        :disabled="isConfigured !== true || cameraControlsDisabled"
-        label="Bitrate"
-        :items="bitrateOptions || [{ name: 'No bitrates available', value: null }]"
-        theme="dark"
-        @update:model-value="(value: any) => handleVideoChanges('bitrate', value)"
-      >
-        <template #insetElement>
-          <BlueButton
-            variant="icon"
-            icon="mdi-information-outline"
-            tooltip="H.264 bitrate options"
-            density="compact"
-            theme="dark"
-            class="shrink-0 ml-auto mr-2"
-            @click="bitrateInfoOpen = true"
-          />
-        </template>
-      </BlueSelect>
-      <div
-        v-if="hasUnsavedVideoChanges"
-        class="flex justify-end mb-[-20px]"
-      >
-        <BlueButton
-          :disabled="isConfigured !== true || cameraControlsDisabled"
-          variant="filled"
-          density="compact"
-          theme="dark"
-          @click="saveVideoDataAndRestart"
-        >
-          Save and restart camera
-        </BlueButton>
-      </div>
-    </BlueExpansiblePanel>
+        </HintRow>
+      </template>
+    </ProControls>
     <div
       ref="hardwareSetupPanel"
       class="relative"
@@ -716,56 +527,6 @@
     @confirm="confirmAutopilotRestart"
   />
 
-  <BlueDialog
-    v-model="bitrateInfoOpen"
-    title="H.264 Bitrate Options"
-    width="550px"
-    body-class="px-0 pb-2"
-  >
-    <table class="w-full border-collapse text-[16px]">
-      <thead>
-        <tr>
-          <th class="border-b border-gray-600 pb-1 pl-4 text-left text-[14px]">
-            Resolution
-          </th>
-          <th class="border-b border-gray-600 pb-1 text-center text-[14px]">
-            High
-          </th>
-          <th class="border-b border-gray-600 pb-1 text-center text-[14px]">
-            Medium
-          </th>
-          <th class="border-b border-gray-600 pb-1 pr-4 text-center text-[14px]">
-            Low
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="row in h264BitrateTable"
-          :key="row.resolution"
-          class="border-t-[1px] border-[#ffffff11]"
-        >
-          <td class="py-1 pl-4 pt-2 text-[16px]">
-            {{ row.resolution }}<br>
-            <span class="text-[14px] opacity-70">Disk usage</span>
-          </td>
-          <td class="text-center">
-            {{ row.high.bitrate }} kbps<br>
-            <span class="opacity-70">{{ row.high.storage }} GB/h</span>
-          </td>
-          <td class="text-center">
-            {{ row.medium.bitrate }} kbps<br>
-            <span class="opacity-70">{{ row.medium.storage }} GB/h</span>
-          </td>
-          <td class="pr-4 text-center">
-            {{ row.low.bitrate }} kbps<br>
-            <span class="opacity-70">{{ row.low.storage }} GB/h</span>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </BlueDialog>
-
   <WelcomeDialog
     :show="showWelcomeOverlay"
     @close="showWelcomeDialog = false"
@@ -778,28 +539,21 @@ import { computed, nextTick, ref, toRef, watch } from 'vue'
 import {
   BlueButton,
   BlueButtonGroup,
-  BlueDialog,
   BlueExpansiblePanel,
   BlueIcon,
   BlueInput,
-  BlueSlider,
   BlueSwitch,
   BlueTooltip,
 } from '@bluerobotics/bluevue'
 import BlueSelect from '@/components/common/BlueSelect.vue'
-import { type BaseParameterSetting, type VideoParameterSettings, type VideoResolutionValue, BaseAutoWhiteBalanceModeValue, BaseAutoWhiteBalanceSceneValue, type AdvancedParameterSetting, type CameraControl } from '@/bindings/br4kcam'
 import { backendClient } from '@/utils/backendClient'
-import {
-  createActuatorTokenSource,
-  ownsActuatorFlight,
-  shouldRollbackActuatorUi,
-  type ActuatorFlight,
-} from '@/utils/actuatorFlight'
-import { createPendingFields } from '@/utils/pendingFields'
 import { rebootCamera } from '@/utils/rebootCamera'
 import { useCameraState } from '@/utils/useCameraState'
-import type { ActuatorsConfig, ActuatorsControl, ActuatorsParametersConfig, ActuatorsState, CameraID, LensType, MountType, ServoChannel, SetupPreview } from '@/bindings/autopilot'
+import type { ActuatorsConfig, ActuatorsControl, ActuatorsParametersConfig, CameraID, LensType, MountType, ServoChannel, SetupPreview } from '@/bindings/autopilot'
 import type { CameraStateEvent, OnePushAwbStatus } from '@/bindings/br4kcam_api'
+import HintRow from '@/components/HintRow.vue'
+import ProControls from '@/components/ProControls.vue'
+import { HELP } from '@/help'
 import WelcomeDialog from './WelcomeDialog.vue'
 import AutopilotRestartDialog from './AutopilotRestartDialog.vue'
 import {
@@ -819,13 +573,11 @@ const props = defineProps<{
   welcomeOverlayUnblocked: boolean
 }>()
 
-const { autopilotState, systemHealth } = useSystemHealth()
+const emit = defineEmits<{
+  (event: 'error', message: string): void
+}>()
 
-const wbBusy = computed(() => props.onePushAwb != null)
-const onePushLabel = computed(() => {
-  if (props.onePushAwb != null) return 'Processing...'
-  return 'One-Push White Balance'
-})
+const { autopilotState, systemHealth } = useSystemHealth()
 
 interface ServoChannelOption {
   name: string
@@ -836,41 +588,6 @@ const servoChannelOptions: ServoChannelOption[] = Array.from({ length: 16 }, (_,
   name: `Channel ${i + 1}`,
   value: `SERVO${i + 1}` as ServoChannel,
 }))
-
-const baseParams = ref<BaseParameterSetting>({
-  hue: null,
-  brightness: null,
-  sharpness: null,
-  contrast: null,
-  saturation: null,
-  gamma: null,
-  blc_level: null,
-  max_exposure: null,
-  set_default: null,
-  antiFog: null,
-  frameTurbo_pro: null,
-  sceneMode: null,
-  AE_strategy_mode: null,
-  auto_exposureEx: null,
-  exposure_time: null,
-  auto_awb: null,
-  awb_red: null,
-  awb_green: null,
-  awb_blue: null,
-  awb_auto_mode: null,
-  awb_style_red: null,
-  awb_style_green: null,
-  awb_style_blue: null,
-  auto_gain_mode: null,
-  auto_DGain_max: null,
-  auto_AGain_max: null,
-  max_sys_gain: null,
-  manual_AGain_enable: null,
-  manual_AGain: null,
-  manual_DGain_enable: null,
-  manual_DGain: null,
-  rotate: null,
-})
 
 const currentFocusAndZoomParams = ref<ActuatorsParametersConfig>({
   lens: null,
@@ -900,87 +617,8 @@ const currentFocusAndZoomParams = ref<ActuatorsParametersConfig>({
   tilt_mnt_pitch_max: null,
 })
 
-const selectedVideoResolution = ref<VideoResolutionValue | null>(null)
-const selectedVideoBitrate = ref<number | null>(null)
-const hasUserEditedVideo = ref<boolean>(false)
-const selectedVideoParameters = ref<VideoParameterSettings>({})
-const downloadedVideoParameters = ref<VideoParameterSettings>({})
-const actuatorsState = ref<ActuatorsState>({
-  focus: 0,
-  zoom: 0,
-  tilt: 0,
-})
-type ActuatorKey = keyof ActuatorsState
-
-/** Match SERVO feedback within half a UI step (focus 0.1, zoom/tilt 1). */
-const actuatorMatchEpsilon: Record<ActuatorKey, number> = {
-  focus: 0.05,
-  zoom: 0.5,
-  tilt: 0.5,
-}
-
-const approxEqual = (a: number, b: number, key: ActuatorKey = 'zoom'): boolean =>
-  Math.abs(a - b) <= actuatorMatchEpsilon[key]
-
-// Tracks the last user-requested value per actuator. While a key is pending, we do not let
-// pushed state updates overwrite the UI with intermediate/stale values.
-const desiredActuatorsState = ref<Record<ActuatorKey, number | null>>({
-  focus: null,
-  zoom: null,
-  tilt: null,
-})
-/** Drop desired latch if SERVO never enters epsilon (stuck / unreachable). */
-const DESIRED_LATCH_TIMEOUT_MS = 5_000
-const desiredLatchTimers: Partial<Record<ActuatorKey, number>> = {}
-/** Value to restore on failed POST when no newer command is pending. */
-const actuatorsSetRollback = ref<Record<ActuatorKey, number | null>>({
-  focus: null,
-  zoom: null,
-  tilt: null,
-})
-
-const clearDesiredLatch = (key: ActuatorKey): void => {
-  desiredActuatorsState.value[key] = null
-  const timer = desiredLatchTimers[key]
-  if (timer != null) {
-    clearTimeout(timer)
-    delete desiredLatchTimers[key]
-  }
-}
-
-const armDesiredLatch = (key: ActuatorKey, value: number): void => {
-  desiredActuatorsState.value[key] = value
-  const timer = desiredLatchTimers[key]
-  if (timer != null) clearTimeout(timer)
-  desiredLatchTimers[key] = window.setTimeout(() => {
-    delete desiredLatchTimers[key]
-    if (
-      desiredActuatorsState.value[key] !== null &&
-      approxEqual(desiredActuatorsState.value[key]!, value, key)
-    ) {
-      desiredActuatorsState.value[key] = null
-    }
-  }, DESIRED_LATCH_TIMEOUT_MS)
-}
-
-// Coalesce actuator set requests so only one request per actuator can be in-flight, always
-// sending the most recent value (prevents request pile-up).
-const actuatorTokens = createActuatorTokenSource()
-const actuatorsSetInFlight = ref<Record<ActuatorKey, ActuatorFlight | null>>({
-  focus: null,
-  zoom: null,
-  tilt: null,
-})
-const actuatorsSetQueued = ref<Record<ActuatorKey, number | null>>({
-  focus: null,
-  zoom: null,
-  tilt: null,
-})
 /** Bumped on camera switch so in-flight actuator POSTs ignore stale `.finally` cleanup. */
 const actuatorsRequestGeneration = ref(0)
-const pendingBase = createPendingFields<keyof BaseParameterSetting, unknown>()
-const correlationLatch = ref<{ token: number; value: boolean | null } | null>(null)
-let nextCorrelationToken = 1
 const isConfigured = ref<boolean | null>(null)
 /** Sticky expand state — set once when configuration is first known, never flapped by connectivity. */
 const panelsOpen = ref({
@@ -1015,9 +653,6 @@ const autopilotBlocksControls = computed(() =>
   autopilotDependentControlsBlocked(systemHealth.value?.autopilot),
 )
 
-const actuatorControlsDisabled = computed(
-  () => isConfigured.value !== true || props.disabled || autopilotBlocksControls.value,
-)
 const hardwareSetupControlsDisabled = computed(
   () => props.disabled || autopilotBlocksControls.value,
 )
@@ -1063,8 +698,6 @@ const showAdvancedHardware = ref(false)
 /** Lens picked in Hardware setup or Welcome. Only applying the setup saves it; `null` follows the saved lens. */
 const stagedLens = ref<LensType | null>(null)
 const savedLens = computed<LensType | null>(() => currentFocusAndZoomParams.value.lens)
-/** The applied lens, which decides the day-to-day controls. */
-const savedLensIsFixedFocus = computed(() => savedLens.value === 'FixedFocus')
 /** The lens the next hardware setup apply is for, which decides the setup form. */
 const selectedLens = computed<LensType>(() => stagedLens.value ?? savedLens.value ?? 'Motorized')
 const selectedLensIsFixedFocus = computed(() => selectedLens.value === 'FixedFocus')
@@ -1109,7 +742,6 @@ const lensChangeNotice = computed(() => {
     ? 'Applying the setup will release the focus, zoom and script channels this camera used, and remove the autopilot script if no other camera needs it. You will see the exact list before anything is written.'
     : 'Applying the setup will configure the focus, zoom and script channels again and install the autopilot script.'
 })
-const bitrateInfoOpen = ref(false)
 const intendedFocusAndZoomParams = ref<ActuatorsParametersConfig>({
   lens: null,
   camera_id: null,
@@ -1196,16 +828,11 @@ const defaultFocusAndZoomParams = ref<ActuatorsParametersConfig>({
   tilt_mnt_pitch_min: null,
   tilt_mnt_pitch_max: null,
 })
-const hasUnsavedVideoChanges = ref<boolean>(false)
 
 watch(
   () => props.selectedCameraUuid,
   () => {
-    hasUserEditedVideo.value = false
-    hasUnsavedVideoChanges.value = false
     actuatorsRequestGeneration.value += 1
-    pendingBase.clear()
-    correlationLatch.value = null
     isConfigured.value = null
     showAdvancedHardware.value = false
     stagedLens.value = null
@@ -1243,54 +870,8 @@ watch(
     intendedFocusAndZoomParams.value = { ...emptyParams }
     currentFocusAndZoomParams.value = { ...emptyParams }
     defaultFocusAndZoomParams.value = { ...emptyParams }
-    ;(['focus', 'zoom', 'tilt'] as const).forEach(clearDesiredLatch)
-    actuatorsSetRollback.value = { focus: null, zoom: null, tilt: null }
-    actuatorsSetQueued.value = { focus: null, zoom: null, tilt: null }
-    actuatorsSetInFlight.value = { focus: null, zoom: null, tilt: null }
   },
 )
-
-const resolutionOptions = ref([
-  { name: '3840x2160', value: { width: 3840, height: 2160 } },
-  { name: '1920x1080', value: { width: 1920, height: 1080 } },
-])
-
-const resolutionsToBitrate: Record<string, number[]> = {
-  '3840x2160': [16384, 8192, 4096],
-  '1920x1080': [8192, 4096, 2048],
-}
-
-const h264BitrateTable = [
-  { resolution: '3840x2160', high: { bitrate: 16384, storage: 7.2 }, medium: { bitrate: 8192, storage: 3.6 }, low: { bitrate: 4096, storage: 1.8 } },
-  { resolution: '1920x1080', high: { bitrate: 8192, storage: 3.6 }, medium: { bitrate: 4096, storage: 1.8 }, low: { bitrate: 2048, storage: 0.9 } }
-]
-
-const WhiteBalanceSceneButtonItems = computed(() => [
-  { 
-    name: 'Green',
-    preSelected: baseParams.value.awb_auto_mode === BaseAutoWhiteBalanceSceneValue.Scene1,
-    onSelected: () => (updateBaseParameter('awb_auto_mode', BaseAutoWhiteBalanceSceneValue.Scene1))
-  },
-  { 
-    name: 'Blue',
-    preSelected: baseParams.value.awb_auto_mode === BaseAutoWhiteBalanceSceneValue.Scene2,
-    onSelected: () => (updateBaseParameter('awb_auto_mode', BaseAutoWhiteBalanceSceneValue.Scene2))
-  }
-])
-
-const whiteBalanceModeButtonItems = computed(() => [
-  { 
-    name: 'Auto',
-    preSelected: baseParams.value.auto_awb === BaseAutoWhiteBalanceModeValue.Auto,
-    onSelected: () => (updateBaseParameter('auto_awb', BaseAutoWhiteBalanceModeValue.Auto))
-  },
-  { 
-    name: 'Manual',
-    preSelected: baseParams.value.auto_awb === BaseAutoWhiteBalanceModeValue.Manual,
-    onSelected: () => (updateBaseParameter('auto_awb', BaseAutoWhiteBalanceModeValue.Manual))
-  }
-])
-
 
 const CHANNEL_KEYS = ['focus_channel', 'zoom_channel', 'tilt_channel', 'script_channel'] as const
 type ChannelKey = (typeof CHANNEL_KEYS)[number]
@@ -1340,20 +921,6 @@ const hasChannelErrors = computed(() =>
   Object.values(channelErrors.value).some(err => err !== null)
 )
 
-const bitrateOptions = computed(() => {
-  const res = selectedVideoResolution.value
-  if (!res) return null
-
-  const key = `${res.width}x${res.height}`
-  const allowed = resolutionsToBitrate[key]
-  if (!allowed) return null
-
-  return allowed.map((bitrate) => ({
-    name: `${bitrate} kbps`,
-    value: bitrate,
-  }))
-})
-
 const cameraIdOptions = [
   { name: 'CAM1', value: 'CAM1' },
   { name: 'CAM2', value: 'CAM2' },
@@ -1364,121 +931,10 @@ const mountTypeOptions = [
   { name: 'Brushless PWM', value: 'BrushlessPWM' },
 ] satisfies { name: string; value: MountType }[];
 
-
-const scaleFocus = (raw: number): number => raw / 10
-const unscaleFocus = (scaled: number): number => scaled * 10
-
-const formatFocusValue = (scaled: number): string => {
-  return `${scaled.toFixed(2)}`
-}
-
-const scaleZoom = (raw: number): number => 1.0 + (raw / 100) * 1.0
-const unscaleZoom = (scaled: number): number => ((scaled - 1.0) / 1.0) * 100
-const formatZoomValue = (zoomLevel: number): string => {
-  return `${zoomLevel.toFixed(1)}x`
-}
-
 const blueosCameraSetupUrl = `${window.location.origin}/vehicle/setup/configure/camera`
 
-// Slider 0 is the PWM minimum: pitch max when reversed, pitch min otherwise.
-const tiltLabelMin = computed(() => {
-  const { tilt_mnt_pitch_min: minAngle, tilt_mnt_pitch_max: maxAngle, tilt_channel_reversed: reversed } = currentFocusAndZoomParams.value
-  return `${reversed ? maxAngle : minAngle}`
-})
-const tiltLabelMax = computed(() => {
-  const { tilt_mnt_pitch_min: minAngle, tilt_mnt_pitch_max: maxAngle, tilt_channel_reversed: reversed } = currentFocusAndZoomParams.value
-  return `${reversed ? minAngle : maxAngle}`
-})
-
-const scaleTilt = (raw: number): number => {
-  const minAngle = currentFocusAndZoomParams.value.tilt_mnt_pitch_min ?? -90
-  const maxAngle = currentFocusAndZoomParams.value.tilt_mnt_pitch_max ?? 90
-  if (currentFocusAndZoomParams.value.tilt_channel_reversed) {
-    return maxAngle - (raw / 100) * (maxAngle - minAngle)
-  }
-  return minAngle + (raw / 100) * (maxAngle - minAngle)
-}
-
-const unscaleTilt = (scaled: number): number => {
-  const minAngle = currentFocusAndZoomParams.value.tilt_mnt_pitch_min ?? -90
-  const maxAngle = currentFocusAndZoomParams.value.tilt_mnt_pitch_max ?? 90
-  if (maxAngle === minAngle) return 0
-  if (currentFocusAndZoomParams.value.tilt_channel_reversed) {
-    return 100 * (maxAngle - scaled) / (maxAngle - minAngle)
-  }
-  return 100 * (scaled - minAngle) / (maxAngle - minAngle)
-}
-
-const formatTiltValue = (angle: number): string => {
-  return `${angle.toFixed(1)}°`
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const updateBaseParameter = (param: keyof BaseParameterSetting, value: any) => {
-  if (!props.selectedCameraUuid || props.disabled) {
-    return
-  }
-
-  const cameraUuid = props.selectedCameraUuid
-  const generation = actuatorsRequestGeneration.value
-  const previous = baseParams.value[param]
-  const { token, epoch } = pendingBase.begin(param, previous, value)
-  baseParams.value = { ...baseParams.value, [param]: value }
-
-  const payload = {
-    camera_uuid: cameraUuid,
-    action: 'setImageAdjustment',
-    json: {
-      [param]: value,
-    },
-  }
-
-  backendClient
-    .request('POST', '/camera/control', payload)
-    .then((data) => {
-      if (
-        props.selectedCameraUuid !== cameraUuid ||
-        generation !== actuatorsRequestGeneration.value
-      ) {
-        return
-      }
-      const incoming = data as BaseParameterSetting
-      pendingBase.settleSuccess(param, token, epoch, () => {
-        baseParams.value = pendingBase.mergeRemote(incoming)
-      })
-    })
-    .catch((error) => {
-      const message = `Error sending ${String(param)} control with value '${value}'`
-      console.log(message, error.message)
-      if (
-        props.selectedCameraUuid !== cameraUuid ||
-        generation !== actuatorsRequestGeneration.value
-      ) {
-        return
-      }
-      pendingBase.settleFail(
-        param,
-        token,
-        epoch,
-        (attempted) => baseParams.value[param] === attempted,
-        (prev) => {
-          baseParams.value = {
-            ...baseParams.value,
-            [param]: prev as BaseParameterSetting[typeof param],
-          }
-        },
-      )
-    })
-}
-
 const applyConfigParameters = (newParams: ActuatorsParametersConfig): void => {
-  const latch = correlationLatch.value
-  currentFocusAndZoomParams.value = latch
-    ? {
-        ...newParams,
-        enable_focus_and_zoom_correlation: latch.value,
-      }
-    : { ...newParams }
+  currentFocusAndZoomParams.value = { ...newParams }
 }
 
 const applyActuatorsConfig = (data: ActuatorsConfig) => {
@@ -1503,25 +959,6 @@ const applyActuatorsDefaultConfig = (data: ActuatorsConfig) => {
   }
 }
 
-const applyActuatorsState = (state: ActuatorsState) => {
-  ;(['focus', 'zoom', 'tilt'] as const).forEach((key) => {
-    const desired = desiredActuatorsState.value[key]
-    const received = state[key]
-
-    if (desired !== null) {
-      if (received !== null && received !== undefined && approxEqual(received, desired, key)) {
-        clearDesiredLatch(key)
-        actuatorsState.value[key] = received
-      }
-      return
-    }
-
-    if (received !== null && received !== undefined) {
-      actuatorsState.value[key] = received
-    }
-  })
-}
-
 const applyCameraStateEvent = (body: unknown) => {
   if (!props.selectedCameraUuid) return
   if (typeof body !== 'object' || body === null) return
@@ -1537,17 +974,6 @@ const applyCameraStateEvent = (body: unknown) => {
   }
   if (typeof data.actuators_configured === 'boolean') {
     isConfigured.value = data.actuators_configured
-  }
-  if (data.actuators_state) {
-    applyActuatorsState(data.actuators_state as ActuatorsState)
-  }
-  if (data.video_parameters && !hasUserEditedVideo.value) {
-    update_video_parameter_values(data.video_parameters as VideoParameterSettings)
-  }
-  if (data.base_parameters) {
-    baseParams.value = pendingBase.mergeRemote(
-      data.base_parameters as BaseParameterSetting,
-    )
   }
 }
 
@@ -1567,86 +993,14 @@ const availableServoChannelOptions = computed(() => {
   }))
 })
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const updateActuatorsConfig = (param: keyof ActuatorsParametersConfig, value: any) => {
-  if (!props.selectedCameraUuid || props.disabled) {
-    return
-  }
-
-  const cameraUuid = props.selectedCameraUuid
-  const generation = actuatorsRequestGeneration.value
-  const previousCorrelation =
-    param === 'enable_focus_and_zoom_correlation'
-      ? currentFocusAndZoomParams.value.enable_focus_and_zoom_correlation
-      : null
-  let correlationToken: number | null = null
-
-  if (param === 'enable_focus_and_zoom_correlation') {
-    if (correlationLatch.value !== null) return
-    correlationToken = nextCorrelationToken++
-    correlationLatch.value = { token: correlationToken, value }
-    currentFocusAndZoomParams.value = {
-      ...currentFocusAndZoomParams.value,
-      enable_focus_and_zoom_correlation: value,
-    }
-  }
-
-  const payload: ActuatorsControl = {
-    camera_uuid: cameraUuid,
-    action: "setActuatorsConfig",
-    json: { "parameters": { [param]: value } as ActuatorsParametersConfig} as ActuatorsConfig
-  }
-
-  backendClient
-    .request('POST', '/autopilot/control', payload)
-    .then((data) => {
-      if (
-        props.selectedCameraUuid !== cameraUuid ||
-        generation !== actuatorsRequestGeneration.value
-      ) {
-        return
-      }
-      const newParams = (data as ActuatorsConfig)?.parameters
-      if (newParams) {
-        applyConfigParameters(newParams)
-      } else {
-        console.warn("Received null 'parameters' from response:", data)
-      }
-    })
-    .catch((error) => {
-      if (
-        param === 'enable_focus_and_zoom_correlation' &&
-        props.selectedCameraUuid === cameraUuid &&
-        generation === actuatorsRequestGeneration.value &&
-        correlationToken !== null &&
-        correlationLatch.value?.token === correlationToken
-      ) {
-        correlationLatch.value = null
-        currentFocusAndZoomParams.value = {
-          ...currentFocusAndZoomParams.value,
-          enable_focus_and_zoom_correlation: previousCorrelation,
-        }
-      }
-      const message = `Error sending ${String(param)} control with value '${value}'`
-      console.log(message, error.message)
-    })
-    .finally(() => {
-      if (
-        correlationToken !== null &&
-        generation === actuatorsRequestGeneration.value &&
-        correlationLatch.value?.token === correlationToken
-      ) {
-        correlationLatch.value = null
-      }
-    })
-}
-
- 
 // Same convention as BlueOS "Stabilize mount": Servo mount type is stabilized, BrushlessPWM is not.
 const tiltStabilizationEnabled = computed(
   () => currentFocusAndZoomParams.value.tilt_mnt_type === 'Servo',
 )
 const tiltStabilizationPending = ref(false)
+const actuatorControlsDisabled = computed(
+  () => isConfigured.value !== true || props.disabled || autopilotBlocksControls.value,
+)
 const vehicleArmed = computed(() => systemHealth.value?.vehicle_armed === true)
 // A UI action that may restart the autopilot waits here until the user confirms.
 const pendingAutopilotRestart = ref<(() => void) | null>(null)
@@ -1727,103 +1081,6 @@ const confirmAutopilotRestart = (): void => {
   if (run && !vehicleArmed.value) run()
 }
 
-const sendQueuedActuatorState = (param: ActuatorKey, allowWhileDisabled = false): void => {
-  if (!props.selectedCameraUuid) return
-  if (props.disabled && !allowWhileDisabled) return
-  if (actuatorsSetInFlight.value[param] !== null) return
-
-  const value = actuatorsSetQueued.value[param]
-  if (value === null) return
-
-  const cameraUuid = props.selectedCameraUuid
-  const generation = actuatorsRequestGeneration.value
-  const token = actuatorTokens.next()
-  actuatorsSetQueued.value[param] = null
-  actuatorsSetInFlight.value[param] = { token, value }
-
-  const payload: ActuatorsControl = {
-    camera_uuid: cameraUuid,
-    action: "setActuatorsState",
-    json: { [param]: value } as ActuatorsState,
-  }
-
-  backendClient
-    .request('POST', '/autopilot/control', payload)
-    .catch((error) => {
-      const message = `Error updating ${param}`
-      console.log(message, error.message)
-      if (generation !== actuatorsRequestGeneration.value) return
-      if (!ownsActuatorFlight(actuatorsSetInFlight.value[param], token)) return
-
-      const desiredBeforeClear = desiredActuatorsState.value[param]
-      // Failed command will never match SERVO — drop the latch for this value.
-      if (
-        desiredBeforeClear !== null &&
-        approxEqual(desiredBeforeClear, value, param)
-      ) {
-        clearDesiredLatch(param)
-      }
-      // Roll back optimistic UI if this flight still owns the slot and nothing newer is pending.
-      if (
-        shouldRollbackActuatorUi({
-          ownsFlight: true,
-          queued: actuatorsSetQueued.value[param],
-          desiredBeforeClear,
-          ui: actuatorsState.value[param],
-          attempted: value,
-          rollback: actuatorsSetRollback.value[param],
-          valuesMatch: (a, b) => approxEqual(a, b, param),
-        })
-      ) {
-        actuatorsState.value[param] = actuatorsSetRollback.value[param]
-      }
-    })
-    .finally(() => {
-      // Camera switched while this request was in flight — leave the new camera alone.
-      if (generation !== actuatorsRequestGeneration.value) {
-        return
-      }
-      if (!ownsActuatorFlight(actuatorsSetInFlight.value[param], token)) {
-        return
-      }
-
-      actuatorsSetInFlight.value[param] = null
-
-      // If a newer value was queued while this request was in-flight, send it now
-      // even if the UI is disabled (loading/reboot) so the drain cannot strand.
-      if (actuatorsSetQueued.value[param] !== null) {
-        sendQueuedActuatorState(param, true)
-      } else {
-        actuatorsSetRollback.value[param] = null
-      }
-    })
-}
-
-const updateActuatorsState = (param: keyof ActuatorsState, value: number) => {
-  if (!props.selectedCameraUuid || props.disabled) return
-
-  const key = param as ActuatorKey
-
-  // Capture pre-gesture value once so a failed POST can roll back.
-  if (
-    actuatorsSetQueued.value[key] === null &&
-    actuatorsSetInFlight.value[key] === null
-  ) {
-    actuatorsSetRollback.value[key] = actuatorsState.value[key]
-  }
-
-  // Optimistic UI update: do not wait for feedback to reflect user input.
-  actuatorsState.value[key] = value
-  armDesiredLatch(key, value)
-
-  // Coalesce requests per actuator to prevent backlog.
-  const existingQueued = actuatorsSetQueued.value[key]
-  if (existingQueued === null || !approxEqual(existingQueued, value, key)) {
-    actuatorsSetQueued.value[key] = value
-  }
-  sendQueuedActuatorState(key)
-}
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const handleChannelChanges = (param: keyof ActuatorsParametersConfig, value: any): void => {
   if (!props.selectedCameraUuid || props.disabled) return
@@ -1839,158 +1096,6 @@ const handleChannelChanges = (param: keyof ActuatorsParametersConfig, value: any
   }
 
   intendedFocusAndZoomParams.value[param] = value
-}
-
-const getBaseParameters = () => {
-  if (!props.selectedCameraUuid || props.disabled) {
-    return
-  }
-
-  const cameraUuid = props.selectedCameraUuid
-  const generation = actuatorsRequestGeneration.value
-  const payload = {
-    camera_uuid: cameraUuid,
-    action: "getImageAdjustment",
-  }
-
-  backendClient.request('POST', '/camera/control', payload)
-    .then(data => {
-      if (
-        props.selectedCameraUuid !== cameraUuid ||
-        generation !== actuatorsRequestGeneration.value
-      ) {
-        return
-      }
-      baseParams.value = pendingBase.mergeRemote(
-        data as BaseParameterSetting,
-      )
-      console.log(data)
-    })
-    .catch(error => {
-      console.error(`Error sending getImageAdjustment request:`, error.message)
-    })
-}
-
-const updateVideoParameters = async (
-  partial: Partial<VideoParameterSettings>
-): Promise<void> => {
-  if (!props.selectedCameraUuid || props.disabled) return
-
-  const cameraUuid = props.selectedCameraUuid
-  const generation = actuatorsRequestGeneration.value
-  const payload = {
-    camera_uuid: cameraUuid,
-    action: 'setVencConf',
-    json: partial as VideoParameterSettings,
-  }
-
-  try {
-    const data = await backendClient.request('POST', '/camera/control', payload)
-    if (
-      props.selectedCameraUuid !== cameraUuid ||
-      generation !== actuatorsRequestGeneration.value
-    ) {
-      return
-    }
-    const settings = data as VideoParameterSettings
-    update_video_parameter_values(settings)
-  } catch (error) {
-    const message = `Error sending partial video params '${JSON.stringify(partial)}'`
-    console.log(message, error instanceof Error ? error.message : error)
-    throw error
-  }
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const handleVideoChanges = (what: 'resolution' | 'bitrate', value: any): void => {
-  if (!props.selectedCameraUuid || props.disabled) return
-
-  hasUserEditedVideo.value = true
-
-  if (what === 'resolution' && value) {
-    selectedVideoResolution.value = value as VideoResolutionValue
-    const key = `${value.width}x${value.height}`
-    const allowed = resolutionsToBitrate[key]
-    if (allowed?.length) {
-      selectedVideoBitrate.value = allowed[0]
-    }
-  } else if (what === 'bitrate') {
-    selectedVideoBitrate.value = value as number
-  }    
-
-  // Compute unsaved state
-  const currentResolution = selectedVideoParameters.value.pic_width && selectedVideoParameters.value.pic_height
-    ? { width: selectedVideoParameters.value.pic_width, height: selectedVideoParameters.value.pic_height }
-    : null
-  const currentBitrate = selectedVideoParameters.value.bitrate ?? null
-
-  const hasUnsaved = 
-    (selectedVideoResolution.value?.width !== currentResolution?.width ||
-     selectedVideoResolution.value?.height !== currentResolution?.height) ||
-    (selectedVideoBitrate.value !== currentBitrate)
-
-  hasUnsavedVideoChanges.value = hasUnsaved
-}
-
-
-const update_video_parameter_values = (settings: VideoParameterSettings) => {
-  downloadedVideoParameters.value = { ...settings }
-  selectedVideoParameters.value = { ...settings }
-  selectedVideoParameters.value.pixel_list = undefined
-
-  // Only update UI selectors if user hasn't made changes
-  if (!hasUserEditedVideo.value) {
-    const width = settings.pic_width
-    const height = settings.pic_height
-
-    if (width && height) {
-      const match = resolutionOptions.value.find(o => o.value.width === width && o.value.height === height)
-      if (match) {
-        selectedVideoResolution.value = match.value
-      } else {
-        // Inject new resolution if not in list
-        const injected = { width, height }
-        resolutionOptions.value.push({ name: `${width}x${height}`, value: injected })
-        selectedVideoResolution.value = injected
-      }
-    } else {
-      selectedVideoResolution.value = null
-    }
-
-    selectedVideoBitrate.value = settings.bitrate ?? null
-  }
-
-  // Always update bitrate options based on current resolution
-  if (selectedVideoResolution.value) {
-    const key = `${selectedVideoResolution.value.width}x${selectedVideoResolution.value.height}`
-    const allowed = resolutionsToBitrate[key]
-    if (allowed && !allowed.includes(selectedVideoBitrate.value ?? -1)) {
-      // If current bitrate is invalid for new res, reset to first option (but only if user hasn't edited)
-      if (!hasUserEditedVideo.value) {
-        selectedVideoBitrate.value = allowed[0]
-      }
-    }
-  }
-}
-
-const doWhiteBalance = async () => {
-  if (!props.selectedCameraUuid || props.disabled || wbBusy.value) {
-    return
-  }
-
-  const cameraUuid = props.selectedCameraUuid
-  const payload: CameraControl = {
-    camera_uuid: cameraUuid,
-    action: "setImageAdjustmentEx",
-    json: {
-      onceAWB: 1,
-    } as AdvancedParameterSetting,
-  }
-
-  backendClient.request('POST', '/camera/control', payload)
-    .catch(error => {
-      console.error("Error sending onceAWB control:", error.message)
-    })
 }
 
 const doRestart = (cameraUuid?: string) => {
@@ -2010,38 +1115,6 @@ const doRestart = (cameraUuid?: string) => {
     .catch((error) => {
       console.error('Failed to reboot camera', error)
     })
-}
-
-const saveVideoDataAndRestart = async (): Promise<void> => {
-  if (!props.selectedCameraUuid || props.disabled) return
-
-  const cameraUuid = props.selectedCameraUuid
-  const curr = selectedVideoParameters.value
-  const newWidth = selectedVideoResolution.value?.width ?? null
-  const newHeight = selectedVideoResolution.value?.height ?? null
-  const newBitrate = selectedVideoBitrate.value
-
-  const videoPartial: Partial<VideoParameterSettings> = {}
-  if (newWidth !== null && newWidth !== curr.pic_width) videoPartial.pic_width = newWidth
-  if (newHeight !== null && newHeight !== curr.pic_height) videoPartial.pic_height = newHeight
-  if (newBitrate !== null && newBitrate !== curr.bitrate) videoPartial.bitrate = newBitrate
-
-  if (Object.keys(videoPartial).length > 0) {
-    try {
-      await updateVideoParameters(videoPartial)
-      // Always reboot the camera that accepted the venc change, even if the
-      // user switched selection afterward.
-      doRestart(cameraUuid)
-      if (props.selectedCameraUuid === cameraUuid) {
-        Object.assign(selectedVideoParameters.value, videoPartial)
-      }
-    } catch {
-      return
-    }
-  }
-
-  hasUserEditedVideo.value = false
-  hasUnsavedVideoChanges.value = false
 }
 
 const updateLuaScript = (): void => {
@@ -2222,23 +1295,5 @@ defineExpose({
   applyPanelLayout,
   resetToRecommendedDefaults,
 })
-
-watch(
-  () => selectedVideoResolution.value,
-  (newRes) => {
-    if (!newRes) return
-    // Only sync the local bitrate picker; never POST from a resolution change
-    // that may have come from camera/state (that races SAVE AND RESTART).
-    const key = `${newRes.width}x${newRes.height}`
-    const allowed = resolutionsToBitrate[key]
-    if (!allowed || allowed.length === 0) {
-      selectedVideoBitrate.value = null
-      return
-    }
-    if (!selectedVideoBitrate.value || !allowed.includes(selectedVideoBitrate.value)) {
-      selectedVideoBitrate.value = allowed[0]
-    }
-  }
-)
 
 </script>
