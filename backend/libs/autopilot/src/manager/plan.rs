@@ -665,7 +665,18 @@ mod tests {
 
     /// The snapshot after the autopilot took every write of `plan` and the setup was saved.
     fn applied(mut snapshot: Snapshot, camera_uuid: Uuid, plan: &ApplyPlan) -> Snapshot {
-        let after_reboot = script::param_writes(&plan.next.parameters, &plan.next.parameters, true);
+        let mut after_reboot =
+            script::param_writes(&plan.next.parameters, &plan.next.parameters, true);
+        if plan.reboot && plan.next.parameters.has_motorized_lens() {
+            // `finalize_config_after_reboot` writes the speeds the camera type shows.
+            after_reboot.extend(camera::speeds(&plan.next.parameters).map(|(name, speed)| {
+                PlannedWrite {
+                    name,
+                    value: ParamType::REAL32(speed),
+                    force: false,
+                }
+            }));
+        }
         for write in plan
             .writes
             .iter()
@@ -766,6 +777,55 @@ mod tests {
         let plan = plan_apply(&snapshot, OTHER, &second_camera_config(), false).unwrap();
         assert_eq!(plan.next.parameters.camera_id, api::CameraID::CAM2);
         applied(snapshot, OTHER, &plan)
+    }
+
+    #[test]
+    fn speeds_are_written_only_where_the_autopilot_has_them() {
+        let speed_writes = |plan: &ApplyPlan| -> Vec<(String, ParamType)> {
+            plan.writes
+                .iter()
+                .filter(|write| write.name.ends_with("_RAT_MAX"))
+                .map(|write| (write.name.clone(), write.value))
+                .collect()
+        };
+        let faster = parameters(api::ActuatorsParametersConfig {
+            zoom_speed: Some(20.0),
+            ..Default::default()
+        });
+
+        // Firmware older than ArduSub 4.7.3 has no speeds.
+        let mut snapshot = set_up(empty(), CAMERA);
+        assert_eq!(held(&snapshot, "CAM1_ZOM_RAT_MAX"), Some(5.0));
+        snapshot
+            .autopilot
+            .retain(|name, _| !name.ends_with("_RAT_MAX"));
+        let plan = plan_apply(&snapshot, CAMERA, &faster, false).unwrap();
+        assert_eq!(speed_writes(&plan), vec![]);
+        assert_eq!(plan.next.parameters.zoom_speed, 20.0);
+
+        // Once the autopilot shows them, only the changed speed is written.
+        for name in ["CAM1_ZOM_RAT_MAX", "CAM1_FOC_RAT_MAX"] {
+            let value = ParamType::REAL32(5.0);
+            let name = name.to_string();
+            snapshot
+                .autopilot
+                .insert(name.clone(), Parameter { name, value });
+        }
+        let plan = plan_apply(&snapshot, CAMERA, &faster, false).unwrap();
+        assert_eq!(
+            speed_writes(&plan),
+            vec![("CAM1_ZOM_RAT_MAX".to_string(), ParamType::REAL32(20.0))]
+        );
+
+        // JSON has no NaN, it merges as no value.
+        for speed in [-1.0, 101.0] {
+            let config = parameters(api::ActuatorsParametersConfig {
+                focus_speed: Some(speed),
+                ..Default::default()
+            });
+            let error = plan_apply(&snapshot, CAMERA, &config, false).unwrap_err();
+            assert!(error.to_string().contains("focus speed"), "{error}");
+        }
     }
 
     #[test]
@@ -1759,11 +1819,11 @@ after_reload:
 releases: CAM1_TYPE=0 SERVO12_FUNCTION=0 SERVO10_FUNCTION=0 SERVO11_FUNCTION=0 SERVO16_FUNCTION=0
 script: write 44fd81db30075ae4
 ## owned 00000000-0000-0000-0000-0000091a0001
-BR4KCAM1_ENABLE=1 BR4KCAM1_GAIN=1 CAM1_TYPE=1 MNT1_PITCH_MAX=70 MNT1_PITCH_MIN=-70 MNT1_TYPE=7 SERVO10_FUNCTION=94 SERVO11_FUNCTION=180 SERVO12_FUNCTION=92 SERVO16_FUNCTION=7 SERVO16_REVERSED=0
+BR4KCAM1_ENABLE=1 BR4KCAM1_GAIN=1 CAM1_FOC_RAT_MAX=5 CAM1_TYPE=1 CAM1_ZOM_RAT_MAX=5 MNT1_PITCH_MAX=70 MNT1_PITCH_MIN=-70 MNT1_TYPE=7 SERVO10_FUNCTION=94 SERVO11_FUNCTION=180 SERVO12_FUNCTION=92 SERVO16_FUNCTION=7 SERVO16_REVERSED=0
 ## owned 00000000-0000-0000-0000-0000091a0002
-BR4KCAM2_ENABLE=1 BR4KCAM2_GAIN=1 CAM2_TYPE=1 MNT2_PITCH_MAX=70 MNT2_PITCH_MIN=-70 MNT2_TYPE=7 SERVO15_FUNCTION=13 SERVO15_REVERSED=0 SERVO7_FUNCTION=94 SERVO8_FUNCTION=180 SERVO9_FUNCTION=92
+BR4KCAM2_ENABLE=1 BR4KCAM2_GAIN=1 CAM2_FOC_RAT_MAX=5 CAM2_TYPE=1 CAM2_ZOM_RAT_MAX=5 MNT2_PITCH_MAX=70 MNT2_PITCH_MIN=-70 MNT2_TYPE=7 SERVO15_FUNCTION=13 SERVO15_REVERSED=0 SERVO7_FUNCTION=94 SERVO8_FUNCTION=180 SERVO9_FUNCTION=92
 ## autopilot
-BR4KCAM1_ENABLE=1 BR4KCAM1_GAIN=1 BR4KCAM2_ENABLE=1 BR4KCAM2_GAIN=1 CAM1_TYPE=1 CAM2_TYPE=1 MNT1_PITCH_MAX=70 MNT1_PITCH_MIN=-70 MNT1_TYPE=7 MNT2_PITCH_MAX=70 MNT2_PITCH_MIN=-70 MNT2_TYPE=7 SCR_ENABLE=1 SERVO10_FUNCTION=94 SERVO10_MAX=2130 SERVO10_MIN=870 SERVO10_REVERSED=0 SERVO10_TRIM=918 SERVO11_FUNCTION=180 SERVO11_MAX=1850 SERVO11_MIN=935 SERVO11_REVERSED=0 SERVO11_TRIM=935 SERVO12_FUNCTION=92 SERVO12_MAX=2130 SERVO12_MIN=870 SERVO12_REVERSED=0 SERVO12_TRIM=1500 SERVO15_FUNCTION=13 SERVO15_MAX=2250 SERVO15_MIN=865 SERVO15_REVERSED=0 SERVO15_TRIM=1500 SERVO16_FUNCTION=7 SERVO16_MAX=2250 SERVO16_MIN=865 SERVO16_REVERSED=0 SERVO16_TRIM=1500 SERVO7_FUNCTION=94 SERVO7_MAX=2130 SERVO7_MIN=870 SERVO7_REVERSED=0 SERVO7_TRIM=918 SERVO8_FUNCTION=180 SERVO8_MAX=1850 SERVO8_MIN=935 SERVO8_REVERSED=0 SERVO8_TRIM=935 SERVO9_FUNCTION=92 SERVO9_MAX=2130 SERVO9_MIN=870 SERVO9_REVERSED=0 SERVO9_TRIM=1500
+BR4KCAM1_ENABLE=1 BR4KCAM1_GAIN=1 BR4KCAM2_ENABLE=1 BR4KCAM2_GAIN=1 CAM1_FOC_RAT_MAX=5 CAM1_TYPE=1 CAM1_ZOM_RAT_MAX=5 CAM2_FOC_RAT_MAX=5 CAM2_TYPE=1 CAM2_ZOM_RAT_MAX=5 MNT1_PITCH_MAX=70 MNT1_PITCH_MIN=-70 MNT1_TYPE=7 MNT2_PITCH_MAX=70 MNT2_PITCH_MIN=-70 MNT2_TYPE=7 SCR_ENABLE=1 SERVO10_FUNCTION=94 SERVO10_MAX=2130 SERVO10_MIN=870 SERVO10_REVERSED=0 SERVO10_TRIM=918 SERVO11_FUNCTION=180 SERVO11_MAX=1850 SERVO11_MIN=935 SERVO11_REVERSED=0 SERVO11_TRIM=935 SERVO12_FUNCTION=92 SERVO12_MAX=2130 SERVO12_MIN=870 SERVO12_REVERSED=0 SERVO12_TRIM=1500 SERVO15_FUNCTION=13 SERVO15_MAX=2250 SERVO15_MIN=865 SERVO15_REVERSED=0 SERVO15_TRIM=1500 SERVO16_FUNCTION=7 SERVO16_MAX=2250 SERVO16_MIN=865 SERVO16_REVERSED=0 SERVO16_TRIM=1500 SERVO7_FUNCTION=94 SERVO7_MAX=2130 SERVO7_MIN=870 SERVO7_REVERSED=0 SERVO7_TRIM=918 SERVO8_FUNCTION=180 SERVO8_MAX=1850 SERVO8_MIN=935 SERVO8_REVERSED=0 SERVO8_TRIM=935 SERVO9_FUNCTION=92 SERVO9_MAX=2130 SERVO9_MIN=870 SERVO9_REVERSED=0 SERVO9_TRIM=1500
 ";
 
     #[test]
