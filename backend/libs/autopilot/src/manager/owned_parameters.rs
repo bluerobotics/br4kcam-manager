@@ -146,7 +146,9 @@ pub(crate) fn is_adoptable_parameter(name: &str) -> bool {
             || name.ends_with("_PITCH_MAX"));
     let is_script_param = name.starts_with(script::PARAM_PREFIX)
         && (name.ends_with("_ENABLE") || name.ends_with("_GAIN"));
-    is_mount_param || is_script_param
+    let is_speed_param = name.starts_with("CAM")
+        && (name.ends_with("_ZOM_RAT_MAX") || name.ends_with("_FOC_RAT_MAX"));
+    is_mount_param || is_script_param || is_speed_param
 }
 
 /// Writes the autopilot's `value` for `name` into the saved setup. Fails for names the saved
@@ -172,6 +174,10 @@ pub(crate) fn adopt_autopilot_value(
         parameters.enable_focus_and_zoom_correlation = value != 0.0;
     } else if name == format!("{}{channel}_GAIN", script::PARAM_PREFIX) {
         parameters.focus_margin_gain = value;
+    } else if name == format!("CAM{channel}_ZOM_RAT_MAX") {
+        parameters.zoom_speed = value;
+    } else if name == format!("CAM{channel}_FOC_RAT_MAX") {
+        parameters.focus_speed = value;
     } else {
         bail!(
             "{name} is derived from the channel setup, re-apply the hardware setup to restore it"
@@ -214,6 +220,8 @@ mod adopt_tests {
             ("MNT1_TYPE", 7.0),
             ("MNT1_PITCH_MIN", -90.0),
             ("MNT1_PITCH_MAX", 55.0),
+            ("CAM1_ZOM_RAT_MAX", 20.0),
+            ("CAM1_FOC_RAT_MAX", 40.0),
         ] {
             assert!(is_adoptable_parameter(name));
             adopt_autopilot_value(&mut parameters, name, value).unwrap();
@@ -221,6 +229,10 @@ mod adopt_tests {
         assert_eq!(parameters.tilt_mnt_type, api::MountType::BrushlessPWM);
         assert_eq!(parameters.tilt_mnt_pitch_min, -90);
         assert_eq!(parameters.tilt_mnt_pitch_max, 55);
+        assert_eq!(
+            (parameters.zoom_speed, parameters.focus_speed),
+            (20.0, 40.0)
+        );
 
         assert!(adopt_autopilot_value(&mut parameters, "MNT1_TYPE", 3.0).is_err());
         assert!(!is_adoptable_parameter("SERVO16_FUNCTION"));
