@@ -13,6 +13,8 @@ ActuatorsControl {
                     camera_id: Some(
                         CAM1,
                     ),
+                    zoom_speed: None,
+                    focus_speed: None,
                     focus_channel: Some(
                         SERVO10,
                     ),

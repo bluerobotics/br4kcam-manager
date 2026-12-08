@@ -13,6 +13,8 @@ ActuatorsControl {
                         FixedFocus,
                     ),
                     camera_id: None,
+                    zoom_speed: None,
+                    focus_speed: None,
                     focus_channel: None,
                     focus_channel_min: None,
                     focus_channel_trim: None,

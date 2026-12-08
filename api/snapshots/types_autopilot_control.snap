@@ -52,6 +52,8 @@ export type ActuatorsControl = {
 export type ActuatorsParametersConfig = {
     lens: LensType | null,
     camera_id: CameraID | null,
+    zoom_speed: number | null,
+    focus_speed: number | null,
     focus_channel: ServoChannel | null,
     focus_channel_min: number | null,
     focus_channel_trim: number | null,
