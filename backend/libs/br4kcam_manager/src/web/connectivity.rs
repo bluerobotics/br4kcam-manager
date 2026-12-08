@@ -483,6 +483,10 @@ fn ensure_fan_in() {
         let mut autopilot_rx = autopilot::subscribe_health();
         let mut cameras_rx = mcm_client::subscribe_cameras();
 
+        // The renamed camera can be listed before this task starts, or before the autopilot
+        // loads the saved setup, and the camera list does not change again after that.
+        adopt_renamed_cameras().await;
+
         loop {
             tokio::select! {
                 _ = HEALTH_DIRTY.notified() => {}
@@ -491,7 +495,7 @@ fn ensure_fan_in() {
                         reset_after_mcm_recovery();
                     }
                 }
-                _ = autopilot_rx.recv() => {}
+                _ = autopilot_rx.recv() => adopt_renamed_cameras().await,
                 _ = cameras_rx.recv() => {
                     adopt_renamed_cameras().await;
                     sync_mcm_camera_errors().await;
