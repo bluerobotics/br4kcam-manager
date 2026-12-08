@@ -35,6 +35,12 @@ pub struct ActuatorsParameters {
 
     // Camera parameters
     pub camera_id: CameraID,
+    /// `CAMn_ZOM_RAT_MAX` and `CAMn_FOC_RAT_MAX` in %/s. Settings saved before them load the
+    /// firmware's default.
+    #[serde(default = "default_speed")]
+    pub zoom_speed: f32,
+    #[serde(default = "default_speed")]
+    pub focus_speed: f32,
 
     // Focus channel parameters
     pub focus_channel: ServoChannel,
@@ -68,6 +74,10 @@ pub struct ActuatorsParameters {
     pub tilt_mnt_type: MountType,
     pub tilt_mnt_pitch_min: i32,
     pub tilt_mnt_pitch_max: i32,
+}
+
+fn default_speed() -> f32 {
+    5.0
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -253,6 +263,7 @@ mod tests {
         };
         let parameters = &mut settings.actuators[0].parameters;
         assert_eq!(parameters.lens, LensType::Motorized);
+        assert_eq!((parameters.zoom_speed, parameters.focus_speed), (5.0, 5.0));
 
         parameters.lens = LensType::FixedFocus;
         let saved = serde_json::to_string(&settings.to_raw()).unwrap();

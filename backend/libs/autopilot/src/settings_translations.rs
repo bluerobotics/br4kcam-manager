@@ -28,6 +28,8 @@ impl From<&settings::ActuatorsParameters> for parameters::ActuatorsParameters {
         Self {
             lens: (&value.lens).into(),
             camera_id: (&value.camera_id).into(),
+            zoom_speed: value.zoom_speed,
+            focus_speed: value.focus_speed,
             focus_channel: (&value.focus_channel).into(),
             focus_channel_min: value.focus_channel_min,
             focus_channel_trim: value.focus_channel_trim,
@@ -59,6 +61,8 @@ impl From<&parameters::ActuatorsParameters> for settings::ActuatorsParameters {
         settings::ActuatorsParameters {
             lens: (&value.lens).into(),
             camera_id: (&value.camera_id).into(),
+            zoom_speed: value.zoom_speed,
+            focus_speed: value.focus_speed,
             focus_channel: (&value.focus_channel).into(),
             focus_channel_min: value.focus_channel_min,
             focus_channel_trim: value.focus_channel_trim,

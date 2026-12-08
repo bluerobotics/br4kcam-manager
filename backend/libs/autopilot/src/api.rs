@@ -108,6 +108,8 @@ pub struct ActuatorsParametersConfig {
 
     // Camera parameters
     pub camera_id: Option<CameraID>,
+    pub zoom_speed: Option<f32>,
+    pub focus_speed: Option<f32>,
 
     // Focus channel parameters
     pub focus_channel: Option<ServoChannel>,
@@ -148,6 +150,8 @@ impl From<&ActuatorsParameters> for ActuatorsParametersConfig {
         Self {
             lens: Some(value.lens),
             camera_id: Some(value.camera_id),
+            zoom_speed: Some(value.zoom_speed),
+            focus_speed: Some(value.focus_speed),
             focus_channel: Some(value.focus_channel),
             focus_channel_min: Some(value.focus_channel_min),
             focus_channel_trim: Some(value.focus_channel_trim),
