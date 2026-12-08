@@ -139,6 +139,12 @@ impl<'a> Planner<'a> {
             .is_some_and(|held| Some(held) == param_display_value(value))
     }
 
+    /// Whether the autopilot has `name`, as firmware lacks newer parameters and hides disabled
+    /// groups.
+    pub(super) fn autopilot_has(&self, name: &str) -> bool {
+        self.autopilot.contains_key(name)
+    }
+
     /// Writes `value` unless the autopilot already holds it, or anyway with `force`. Returns
     /// whether it is written.
     pub(super) fn write_if_needed(&mut self, name: String, value: ParamType, force: bool) -> bool {
