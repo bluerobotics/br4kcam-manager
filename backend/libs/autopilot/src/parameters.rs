@@ -188,6 +188,10 @@ pub struct ActuatorsParameters {
 
     // Camera parameters
     pub camera_id: api::CameraID,
+    /// `CAM{n}_ZOM_RAT_MAX` and `CAM{n}_FOC_RAT_MAX`: how fast a rate command moves the zoom
+    /// and focus, in % of the travel per second.
+    pub zoom_speed: f32,
+    pub focus_speed: f32,
 
     // Focus channel parameters
     pub focus_channel: api::ServoChannel,
@@ -233,6 +237,9 @@ impl Default for ActuatorsParameters {
 
             // Camera parameters
             camera_id: api::CameraID::CAM1,
+            // ArduPilot's default, a full travel in 20 s.
+            zoom_speed: 5.0,
+            focus_speed: 5.0,
 
             // Focus - used as Focus output, controlled by the Lua script
             focus_channel: api::ServoChannel::SERVO10,
@@ -316,6 +323,8 @@ impl From<ActuatorsParametersConfig> for ActuatorsParameters {
         Self {
             lens: value.lens.unwrap_or(default.lens),
             camera_id: value.camera_id.unwrap_or(default.camera_id),
+            zoom_speed: value.zoom_speed.unwrap_or(default.zoom_speed),
+            focus_speed: value.focus_speed.unwrap_or(default.focus_speed),
             focus_channel: value.focus_channel.unwrap_or(default.focus_channel),
             focus_channel_min: value.focus_channel_min.unwrap_or(default.focus_channel_min),
             focus_channel_trim: value
