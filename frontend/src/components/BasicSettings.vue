@@ -235,6 +235,18 @@
                   theme="dark"
                 />
               </label>
+              <label class="flex min-w-0 flex-col gap-1 text-xs opacity-70">
+                Speed (%/s)
+                <BlueInput
+                  v-model="focusSpeed"
+                  info-tooltip="How fast a continuous focus command (joystick or GCS) moves the focus, in percent of its travel per second, from 0 to 100. Sets CAMn_FOC_RAT_MAX, which needs ArduSub 4.7.3 or newer."
+                  name="focus-speed"
+                  :disabled="hardwareSetupControlsDisabled"
+                  type="number"
+                  width="100%"
+                  theme="dark"
+                />
+              </label>
             </BlueExpansiblePanel>
 
             <!-- Zoom Group -->
@@ -292,6 +304,18 @@
                   />
                 </label>
               </div>
+              <label class="flex min-w-0 flex-col gap-1 text-xs opacity-70">
+                Speed (%/s)
+                <BlueInput
+                  v-model="zoomSpeed"
+                  info-tooltip="How fast a continuous zoom command (joystick or GCS) moves the zoom, in percent of its travel per second, from 0 to 100. Sets CAMn_ZOM_RAT_MAX, which needs ArduSub 4.7.3 or newer."
+                  name="zoom-speed"
+                  :disabled="hardwareSetupControlsDisabled"
+                  type="number"
+                  width="100%"
+                  theme="dark"
+                />
+              </label>
             </BlueExpansiblePanel>
 
             <!-- Script Group -->
@@ -592,6 +616,8 @@ const servoChannelOptions: ServoChannelOption[] = Array.from({ length: 16 }, (_,
 const currentFocusAndZoomParams = ref<ActuatorsParametersConfig>({
   lens: null,
   camera_id: null,
+  zoom_speed: null,
+  focus_speed: null,
   focus_channel: null,
   focus_channel_min: null,
   focus_channel_trim: null,
@@ -745,6 +771,8 @@ const lensChangeNotice = computed(() => {
 const intendedFocusAndZoomParams = ref<ActuatorsParametersConfig>({
   lens: null,
   camera_id: null,
+  zoom_speed: null,
+  focus_speed: null,
   focus_channel: null,
   focus_channel_min: null,
   focus_channel_trim: null,
@@ -789,6 +817,8 @@ const focusChannelMin = numberField('focus_channel_min')
 const focusChannelTrim = numberField('focus_channel_trim')
 const focusChannelMax = numberField('focus_channel_max')
 const focusMarginGain = numberField('focus_margin_gain')
+const focusSpeed = numberField('focus_speed')
+const zoomSpeed = numberField('zoom_speed')
 const zoomChannelMin = numberField('zoom_channel_min')
 const zoomChannelTrim = numberField('zoom_channel_trim')
 const zoomChannelMax = numberField('zoom_channel_max')
@@ -804,6 +834,8 @@ const tiltMntPitchMax = numberField('tilt_mnt_pitch_max')
 const defaultFocusAndZoomParams = ref<ActuatorsParametersConfig>({
   lens: null,
   camera_id: null,
+  zoom_speed: null,
+  focus_speed: null,
   focus_channel: null,
   focus_channel_min: null,
   focus_channel_trim: null,
@@ -843,6 +875,8 @@ watch(
     const emptyParams: ActuatorsParametersConfig = {
       lens: null,
       camera_id: null,
+      zoom_speed: null,
+      focus_speed: null,
       focus_channel: null,
       focus_channel_min: null,
       focus_channel_trim: null,
