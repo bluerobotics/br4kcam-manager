@@ -528,6 +528,12 @@ pub(crate) fn plan_apply(
 
     if config.parameters.is_some() {
         refuse_shared_channels(&next)?;
+        for (role, speed) in [("zoom", next.zoom_speed), ("focus", next.focus_speed)] {
+            anyhow::ensure!(
+                (0.0..=100.0).contains(&speed),
+                "The {role} speed is {speed} %/s, pick one from 0 to 100"
+            );
+        }
         refuse_taking_other_cameras(snapshot, camera_uuid, &next, setup)?;
         let change = Change {
             current: written,
