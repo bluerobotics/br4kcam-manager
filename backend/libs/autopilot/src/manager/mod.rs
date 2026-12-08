@@ -465,6 +465,18 @@ impl Manager {
                 for write in script::param_writes(parameters, parameters, true) {
                     Self::write_param(&write).await?;
                 }
+                // The speeds show once the camera type is set, so a first setup writes them here.
+                for (name, speed) in camera::speeds(parameters) {
+                    if snapshot.autopilot.contains_key(&name) {
+                        let value = crate::parameters::ParamType::REAL32(speed);
+                        Self::write_param(&plan::PlannedWrite {
+                            name,
+                            value,
+                            force: false,
+                        })
+                        .await?;
+                    }
+                }
             }
         }
         Self::save_actuators_settings().await?;
