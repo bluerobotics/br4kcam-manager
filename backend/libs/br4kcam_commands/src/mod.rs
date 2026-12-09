@@ -73,6 +73,9 @@ pub enum Action {
     #[serde(rename = "setH265")]
     SetH265,
     /// Important: This is a wrapper, not part of the camera protocol
+    #[serde(rename = "setH264")]
+    SetH264,
+    /// Important: This is a wrapper, not part of the camera protocol
     #[serde(rename = "keepCodec")]
     KeepCodec,
     /// Important: This is a wrapper, not part of the camera protocol
@@ -119,7 +122,10 @@ fn control_inner(
                 return get_h265_support(camera_control.camera_uuid).await;
             }
             Action::SetH265 => {
-                return apply_h265(camera_control.camera_uuid).await;
+                return apply_codec(camera_control.camera_uuid, VideoCodec::H265).await;
+            }
+            Action::SetH264 => {
+                return apply_codec(camera_control.camera_uuid, VideoCodec::H264).await;
             }
             Action::KeepCodec => {
                 return keep_codec(camera_control.camera_uuid).await;
@@ -336,19 +342,24 @@ async fn keep_codec(camera_uuid: Uuid) -> Result<serde_json::Value> {
     Ok(serde_json::Value::Null)
 }
 
-/// Switch the main stream to H265 and make MCM recreate its stream.
+/// Switch the main stream to `codec` and make MCM recreate its stream.
 #[instrument(level = "debug")]
-async fn apply_h265(camera_uuid: Uuid) -> Result<serde_json::Value> {
+async fn apply_codec(camera_uuid: Uuid, codec: VideoCodec) -> Result<serde_json::Value> {
     use protocol::video::video_parameters::VideoEncodeTypeValue;
 
-    if let Some(reason) = mcm_client::h265_unsupported_reason(&camera_uuid).await? {
+    if codec == VideoCodec::H265
+        && let Some(reason) = mcm_client::h265_unsupported_reason(&camera_uuid).await?
+    {
         return Err(anyhow::anyhow!(reason));
     }
 
-    info!("Switching {camera_uuid:?} main stream to H265");
+    info!("Switching {camera_uuid:?} main stream to {codec:?}");
 
     let mut settings = get_main_stream_settings(camera_uuid).await?;
-    settings.encode_type = Some(VideoEncodeTypeValue::H265);
+    settings.encode_type = Some(match codec {
+        VideoCodec::H264 => VideoEncodeTypeValue::H264,
+        VideoCodec::H265 => VideoEncodeTypeValue::H265,
+    });
     settings.pixel_list = None;
     control_inner(Json(CameraControl {
         camera_uuid,
