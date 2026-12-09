@@ -175,6 +175,8 @@ export type CameraControl = {
 } | {
     "action": "setH265"
 } | {
+    "action": "setH264"
+} | {
     "action": "getFirmwareUpdates"
 } | {
     "action": "updateFirmware",
