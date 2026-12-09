@@ -8,6 +8,7 @@ use protocol::{
     video::video_parameters::VideoParameterSettings,
 };
 use serde::{Deserialize, Serialize};
+use settings::VideoCodec;
 use tracing::*;
 use ts_rs::TS;
 use url::Url;
@@ -269,21 +270,39 @@ async fn get_main_stream_settings(camera_uuid: Uuid) -> Result<VideoParameterSet
     Ok(serde_json::from_value(settings)?)
 }
 
-/// `{ supported, reason, enabled }`: whether MCM and the camera firmware can do H265, and
-/// whether the main stream already uses it.
+/// `{ supported, reason, enabled, codec, kept }`: whether MCM and the camera firmware can do
+/// H265, whether the main stream already uses it, its codec ("H264", "H265" or null), and
+/// whether the user chose to keep that codec.
 #[instrument(level = "debug")]
 async fn get_h265_support(camera_uuid: Uuid) -> Result<serde_json::Value> {
-    use protocol::video::video_parameters::VideoEncodeTypeValue;
-
     let reason = mcm_client::h265_unsupported_reason(&camera_uuid).await?;
-    let enabled = get_main_stream_settings(camera_uuid).await?.encode_type
-        == Some(VideoEncodeTypeValue::H265);
+    let codec = main_stream_codec(camera_uuid).await?;
+    let kept = codec.is_some() && kept_codec(camera_uuid).await == codec;
 
     Ok(serde_json::json!({
         "supported": reason.is_none(),
         "reason": reason,
-        "enabled": enabled,
+        "enabled": codec == Some(VideoCodec::H265),
+        "codec": codec,
+        "kept": kept,
     }))
+}
+
+async fn main_stream_codec(camera_uuid: Uuid) -> Result<Option<VideoCodec>> {
+    use protocol::video::video_parameters::VideoEncodeTypeValue;
+
+    Ok(
+        match get_main_stream_settings(camera_uuid).await?.encode_type {
+            Some(VideoEncodeTypeValue::H264) => Some(VideoCodec::H264),
+            Some(VideoEncodeTypeValue::H265) => Some(VideoCodec::H265),
+            _ => None,
+        },
+    )
+}
+
+async fn kept_codec(camera_uuid: Uuid) -> Option<VideoCodec> {
+    let manager = settings::MANAGER.get()?.read().await;
+    manager.settings.get_kept_codec().get(&camera_uuid).copied()
 }
 
 /// Switch the main stream to H265 and make MCM recreate its stream.
