@@ -125,7 +125,7 @@
         </div>
       </div>
       <H265Suggestion
-        :selected-camera-uuid="selectedCameraUUID"
+        :cameras="cameras"
         :disabled="cameraBackedControlsDisabled"
       />
       <FirmwareUpdate

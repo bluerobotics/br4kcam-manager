@@ -1,48 +1,55 @@
 <template>
   <div
-    v-if="visible"
+    v-if="suggestions.length > 0"
     class="mx-6 mt-4 rounded-[6px] border border-[#4fc3f788] bg-[#1a3a52] px-3 py-2 text-[#b3e5fc]"
   >
-    <div class="flex items-center justify-between gap-3 text-sm">
-      <span>
-        This camera and browser support H.265, which gives better image quality at the same bitrate.
-      </span>
-      <div class="flex shrink-0 gap-2">
-        <BlueButton
-          density="compact"
-          theme="dark"
-          :disabled="disabled"
-          @click="dismiss"
-        >
-          Not now
-        </BlueButton>
-        <BlueButton
-          density="compact"
-          variant="filled"
-          theme="dark"
-          :disabled="disabled"
-          @click="switchToH265"
-        >
-          Switch to H.265
-        </BlueButton>
-      </div>
+    <div class="text-sm">
+      Select the cameras to switch. The cameras you do not select keep their codec, and you are not asked again.
+    </div>
+    <BlueCheckbox
+      v-for="suggestion in suggestions"
+      :key="suggestion.uuid"
+      v-model="suggestion.selected"
+      :name="`codec-suggestion-${suggestion.uuid}`"
+      :label="`${suggestion.name}: switch to H.265`"
+      :info-tooltip="suggestion.why"
+      :disabled="disabled"
+      theme="dark"
+    />
+    <div class="flex justify-end">
+      <BlueButton
+        density="compact"
+        variant="filled"
+        theme="dark"
+        :disabled="disabled"
+        @click="apply"
+      >
+        Apply
+      </BlueButton>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { BlueButton } from '@bluerobotics/bluevue'
-import { computed, ref, watch } from 'vue'
+import { BlueButton, BlueCheckbox } from '@bluerobotics/bluevue'
+import { ref, watch } from 'vue'
+import type { Camera } from '@/bindings/mcm_client'
 import { backendClient } from '@/utils/backendClient'
 
 const props = defineProps<{
-  selectedCameraUuid: string | null
+  cameras: Camera[]
   disabled: boolean
 }>()
 
-type H265Support = { supported: boolean, reason: string | null, enabled: boolean }
-
-const DISMISSED_KEY = 'h265-suggestion-dismissed'
+type Codec = 'H264' | 'H265'
+type H265Support = {
+  supported: boolean
+  reason: string | null
+  enabled: boolean
+  codec: Codec | null
+  kept: boolean
+}
+type Suggestion = { uuid: string, name: string, codec: Codec, why: string, selected: boolean }
 
 // Cockpit plays the stream through WebRTC in this same browser, so it must decode H.265.
 const browserSupportsH265 = (() => {
@@ -54,59 +61,51 @@ const browserSupportsH265 = (() => {
   }
 })()
 
-const support = ref<H265Support | null>(null)
-const dismissed = ref<string[]>(readDismissed())
+const suggestions = ref<Suggestion[]>([])
 
-function readDismissed(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? '[]')
-  } catch {
-    return []
+/** The codec to suggest for a camera, with the reason, or null when its codec is fine. */
+function suggest(support: H265Support): { codec: Codec, why: string } | null {
+  if (support.kept) return null
+  if (support.codec === 'H264' && support.supported && browserSupportsH265) {
+    return { codec: 'H265', why: 'H.265 gives better image quality at the same bitrate.' }
   }
+  return null
 }
 
-const visible = computed(() =>
-  props.selectedCameraUuid !== null
-  && support.value?.supported === true
-  && !support.value.enabled
-  && !dismissed.value.includes(props.selectedCameraUuid),
-)
+let generation = 0
+const refresh = async (): Promise<void> => {
+  const current = ++generation
+  suggestions.value = []
+  if (props.disabled) return
 
-const refresh = (): void => {
-  const cameraUuid = props.selectedCameraUuid
-  support.value = null
-  if (!browserSupportsH265 || !cameraUuid || props.disabled) return
-
-  backendClient
-    .request('POST', '/camera/control', { camera_uuid: cameraUuid, action: 'getH265Support' })
-    .then((data) => {
-      if (props.selectedCameraUuid !== cameraUuid) return
-      support.value = data as H265Support
-      if (support.value.reason) console.debug(`H.265 not suggested: ${support.value.reason}`)
-    })
-    .catch((error) => console.debug('H.265 support check failed:', error.message))
-}
-
-// Re-check once the camera is usable again (after reboots or the switch overlay).
-watch(() => [props.selectedCameraUuid, props.disabled], refresh, { immediate: true })
-
-const dismiss = (): void => {
-  if (!props.selectedCameraUuid) return
-  dismissed.value = [...dismissed.value, props.selectedCameraUuid]
-  try {
-    localStorage.setItem(DISMISSED_KEY, JSON.stringify(dismissed.value))
-  } catch {
-    // Per-browser convenience only.
+  const found: Suggestion[] = []
+  for (const camera of props.cameras) {
+    try {
+      const support = await backendClient.request(
+        'POST', '/camera/control', { camera_uuid: camera.uuid, action: 'getH265Support' },
+      ) as H265Support
+      const suggestion = suggest(support)
+      if (suggestion) found.push({ uuid: camera.uuid, name: camera.hostname, ...suggestion, selected: true })
+    } catch (error) {
+      console.debug(`Codec check failed for ${camera.hostname}:`, (error as Error).message)
+    }
   }
+  if (current === generation) suggestions.value = found
 }
 
-const switchToH265 = (): void => {
-  if (!props.selectedCameraUuid) return
-  support.value = null
-  // Progress and errors come through the backend's camera UI overlay.
-  backendClient
-    .request('POST', '/camera/control', { camera_uuid: props.selectedCameraUuid, action: 'setH265' })
-    .catch((error) => console.error('Failed switching to H.265:', error.message))
-    .finally(refresh)
+// Re-check when the cameras change, and when the camera is usable again (after reboots or the switch overlay).
+watch(() => [props.cameras.map((camera) => camera.uuid).join(), props.disabled], refresh, { immediate: true })
+
+const apply = async (): Promise<void> => {
+  const chosen = suggestions.value
+  suggestions.value = []
+  // One camera at a time. Progress and errors come through the backend's camera UI overlay.
+  for (const { uuid, name, selected } of chosen) {
+    const action = selected ? 'setH265' : 'keepCodec'
+    await backendClient
+      .request('POST', '/camera/control', { camera_uuid: uuid, action })
+      .catch((error) => console.error(`${action} failed for ${name}:`, error.message))
+  }
+  refresh()
 }
 </script>
