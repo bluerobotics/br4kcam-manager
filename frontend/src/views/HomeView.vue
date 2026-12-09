@@ -125,6 +125,7 @@
         </div>
       </div>
       <H265Suggestion
+        v-if="isCockpitMode"
         :cameras="cameras"
         :disabled="cameraBackedControlsDisabled"
       />
