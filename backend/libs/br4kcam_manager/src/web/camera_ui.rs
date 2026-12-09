@@ -519,6 +519,7 @@ fn loading_message_for_camera_action(action: &CameraAction) -> Option<&'static s
         CameraAction::Restart => Some("Rebooting camera…"),
         CameraAction::SetRecommendedCameraSettings => Some("Applying recommended camera settings…"),
         CameraAction::SetH265 => Some("Switching to H.265…"),
+        CameraAction::SetH264 => Some("Switching to H.264…"),
         CameraAction::UpdateFirmware(_) => Some("Updating camera firmware…"),
         _ => None,
     }
@@ -565,6 +566,7 @@ fn camera_action_label(action: &CameraAction) -> &'static str {
         CameraAction::Restart => "Failed to reboot camera",
         CameraAction::SetRecommendedCameraSettings => "Failed to apply recommended camera settings",
         CameraAction::SetH265 => "Failed to switch to H.265",
+        CameraAction::SetH264 => "Failed to switch to H.264",
         CameraAction::UpdateFirmware(_) => "Failed to update camera firmware",
         _ => "Camera control failed",
     }
