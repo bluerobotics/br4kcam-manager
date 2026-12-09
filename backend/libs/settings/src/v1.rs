@@ -11,6 +11,10 @@ pub struct SettingsDataV1 {
     /// Manual, which lifts the limit; put back when Program returns. Absent from older files.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub program_max_exposure: IndexMap<Uuid, u32>,
+    /// Main-stream codec the user chose to keep per camera when asked to switch away from it.
+    /// Absent from older files.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub kept_codec: IndexMap<Uuid, VideoCodec>,
     // todo: pub image: IndexMap<Uuid, CameraImageSettings>,
 }
 
@@ -78,6 +82,12 @@ pub struct ActuatorsParameters {
 
 fn default_speed() -> f32 {
     5.0
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum VideoCodec {
+    H264,
+    H265,
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -191,6 +201,7 @@ impl From<SettingsDataV0> for SettingsDataV1 {
         SettingsDataV1 {
             actuators: IndexMap::default(),
             program_max_exposure: IndexMap::default(),
+            kept_codec: IndexMap::default(),
         }
     }
 }
@@ -206,6 +217,14 @@ impl SettingsDataImpl for SettingsDataV1 {
 
     fn get_program_max_exposure_mut(&mut self) -> &mut IndexMap<Uuid, u32> {
         &mut self.program_max_exposure
+    }
+
+    fn get_kept_codec(&self) -> &IndexMap<Uuid, VideoCodec> {
+        &self.kept_codec
+    }
+
+    fn get_kept_codec_mut(&mut self) -> &mut IndexMap<Uuid, VideoCodec> {
+        &mut self.kept_codec
     }
 
     fn to_raw(&self) -> RawSettingsData {
@@ -294,4 +313,5 @@ mod tests {
         };
         assert_eq!(reloaded.program_max_exposure.get(&Uuid::nil()), Some(&250));
     }
+
 }
