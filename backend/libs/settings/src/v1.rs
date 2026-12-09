@@ -314,4 +314,24 @@ mod tests {
         assert_eq!(reloaded.program_max_exposure.get(&Uuid::nil()), Some(&250));
     }
 
+    #[test]
+    fn kept_codecs_survive_a_reload() {
+        let RawSettingsData::V1(mut settings) =
+            serde_json::from_str::<RawSettingsData>(SETTINGS_WITHOUT_LENS).unwrap()
+        else {
+            panic!("expected V1 settings");
+        };
+        assert!(settings.kept_codec.is_empty());
+        settings.kept_codec.insert(Uuid::nil(), VideoCodec::H265);
+        let saved = serde_json::to_string(&settings.to_raw()).unwrap();
+        let RawSettingsData::V1(reloaded) =
+            serde_json::from_str::<RawSettingsData>(&saved).unwrap()
+        else {
+            panic!("expected V1 settings");
+        };
+        assert_eq!(
+            reloaded.kept_codec.get(&Uuid::nil()),
+            Some(&VideoCodec::H265)
+        );
+    }
 }
