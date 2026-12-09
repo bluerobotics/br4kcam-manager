@@ -644,16 +644,8 @@ mod tests {
         tokio::task::yield_now().await;
         assert!(!get(camera_uuid).loading);
 
-        // Drop only this test's entry so parallel tests sharing the UI map stay isolated.
-        let keep = {
-            ui().lock()
-                .unwrap()
-                .keys()
-                .copied()
-                .filter(|id| *id != camera_uuid)
-                .collect()
-        };
-        retain_known_cameras(&keep);
+        // Remove only this test's entry, under one lock, so parallel tests sharing the UI map stay isolated.
+        ui().lock().unwrap().remove(&camera_uuid);
     }
 
     #[tokio::test(flavor = "current_thread")]
@@ -666,15 +658,8 @@ mod tests {
         fail_camera_action(camera_uuid, &CameraAction::GetImageAdjustment, "refused");
         assert!(get(camera_uuid).warning_toast.is_some());
 
-        let keep = {
-            ui().lock()
-                .unwrap()
-                .keys()
-                .copied()
-                .filter(|id| *id != camera_uuid)
-                .collect()
-        };
-        retain_known_cameras(&keep);
+        // Remove only this test's entry, under one lock, so parallel tests sharing the UI map stay isolated.
+        ui().lock().unwrap().remove(&camera_uuid);
     }
 
     #[tokio::test(flavor = "current_thread", start_paused = true)]
