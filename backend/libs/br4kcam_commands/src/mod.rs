@@ -73,6 +73,9 @@ pub enum Action {
     #[serde(rename = "setH265")]
     SetH265,
     /// Important: This is a wrapper, not part of the camera protocol
+    #[serde(rename = "keepCodec")]
+    KeepCodec,
+    /// Important: This is a wrapper, not part of the camera protocol
     #[serde(rename = "getFirmwareUpdates")]
     GetFirmwareUpdates,
     /// Important: This is a wrapper, not part of the camera protocol
@@ -117,6 +120,9 @@ fn control_inner(
             }
             Action::SetH265 => {
                 return apply_h265(camera_control.camera_uuid).await;
+            }
+            Action::KeepCodec => {
+                return keep_codec(camera_control.camera_uuid).await;
             }
             Action::GetFirmwareUpdates => {
                 return firmware::get_updates(camera_control.camera_uuid).await;
@@ -305,6 +311,31 @@ async fn kept_codec(camera_uuid: Uuid) -> Option<VideoCodec> {
     manager.settings.get_kept_codec().get(&camera_uuid).copied()
 }
 
+/// Remember the codec the user chose to keep for this camera, or forget it with `None`.
+async fn store_kept_codec(camera_uuid: Uuid, codec: Option<VideoCodec>) -> Result<()> {
+    let manager = settings::MANAGER
+        .get()
+        .context("Settings not initialized")?;
+    let mut manager = manager.write().await;
+    let kept = manager.settings.get_kept_codec_mut();
+    match codec {
+        Some(codec) => kept.insert(camera_uuid, codec),
+        None => kept.shift_remove(&camera_uuid),
+    };
+    manager.settings.save().await
+}
+
+/// Record that the user keeps the main stream's current codec, so it is not suggested again.
+#[instrument(level = "debug")]
+async fn keep_codec(camera_uuid: Uuid) -> Result<serde_json::Value> {
+    let codec = main_stream_codec(camera_uuid)
+        .await?
+        .context("Only an H.264 or H.265 main stream can be kept")?;
+    info!("Keeping {codec:?} on {camera_uuid:?} main stream");
+    store_kept_codec(camera_uuid, Some(codec)).await?;
+    Ok(serde_json::Value::Null)
+}
+
 /// Switch the main stream to H265 and make MCM recreate its stream.
 #[instrument(level = "debug")]
 async fn apply_h265(camera_uuid: Uuid) -> Result<serde_json::Value> {
@@ -327,6 +358,11 @@ async fn apply_h265(camera_uuid: Uuid) -> Result<serde_json::Value> {
 
     // The camera switches its encoder live (verified on V16), but MCM keeps the stream's old encode until the stream is recreated.
     mcm_client::recreate_camera_stream(&camera_uuid).await?;
+
+    // A choice made after an earlier "keep" replaces it. The switch itself is done.
+    if let Err(error) = store_kept_codec(camera_uuid, None).await {
+        warn!("Failed forgetting the kept codec of {camera_uuid:?}: {error:?}");
+    }
 
     Ok(serde_json::Value::Null)
 }
