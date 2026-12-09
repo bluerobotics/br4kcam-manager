@@ -9,7 +9,9 @@ use tokio::{fs, io::AsyncWriteExt, sync::RwLock};
 use tracing::*;
 use uuid::Uuid;
 
-use crate::{CameraActuatorsSettings, RawSettingsData, SettingsDataImpl, v1::SettingsDataV1};
+use crate::{
+    CameraActuatorsSettings, RawSettingsData, SettingsDataImpl, VideoCodec, v1::SettingsDataV1,
+};
 
 pub static MANAGER: OnceCell<RwLock<Manager>> = OnceCell::new();
 
@@ -38,6 +40,7 @@ impl Settings {
             inner: Box::new(SettingsDataV1 {
                 actuators,
                 program_max_exposure: IndexMap::default(),
+                kept_codec: IndexMap::default(),
             }),
         };
 
@@ -169,6 +172,14 @@ impl Settings {
         self.inner.get_program_max_exposure_mut()
     }
 
+    pub fn get_kept_codec(&self) -> &IndexMap<Uuid, VideoCodec> {
+        self.inner.get_kept_codec()
+    }
+
+    pub fn get_kept_codec_mut(&mut self) -> &mut IndexMap<Uuid, VideoCodec> {
+        self.inner.get_kept_codec_mut()
+    }
+
     pub fn to_raw(&self) -> RawSettingsData {
         self.inner.to_raw()
     }
@@ -222,6 +233,7 @@ pub async fn clear() -> Result<()> {
 
     guard.settings.get_actuators_mut().clear();
     guard.settings.get_program_max_exposure_mut().clear();
+    guard.settings.get_kept_codec_mut().clear();
     guard.settings.save().await
 }
 
