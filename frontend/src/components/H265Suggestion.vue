@@ -11,7 +11,7 @@
       :key="suggestion.uuid"
       v-model="suggestion.selected"
       :name="`codec-suggestion-${suggestion.uuid}`"
-      :label="`${suggestion.name}: switch to H.265`"
+      :label="`${suggestion.name}: switch to ${suggestion.codec === 'H265' ? 'H.265' : 'H.264'}`"
       :info-tooltip="suggestion.why"
       :disabled="disabled"
       theme="dark"
@@ -69,6 +69,9 @@ function suggest(support: H265Support): { codec: Codec, why: string } | null {
   if (support.codec === 'H264' && support.supported && browserSupportsH265) {
     return { codec: 'H265', why: 'H.265 gives better image quality at the same bitrate.' }
   }
+  if (support.codec === 'H265' && !(support.supported && browserSupportsH265)) {
+    return { codec: 'H264', why: support.reason ?? 'This browser cannot play H.265.' }
+  }
   return null
 }
 
@@ -100,8 +103,8 @@ const apply = async (): Promise<void> => {
   const chosen = suggestions.value
   suggestions.value = []
   // One camera at a time. Progress and errors come through the backend's camera UI overlay.
-  for (const { uuid, name, selected } of chosen) {
-    const action = selected ? 'setH265' : 'keepCodec'
+  for (const { uuid, name, codec, selected } of chosen) {
+    const action = !selected ? 'keepCodec' : codec === 'H265' ? 'setH265' : 'setH264'
     await backendClient
       .request('POST', '/camera/control', { camera_uuid: uuid, action })
       .catch((error) => console.error(`${action} failed for ${name}:`, error.message))
