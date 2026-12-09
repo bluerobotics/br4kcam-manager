@@ -381,6 +381,7 @@ dependencies = [
  "serde_json",
  "serde_repr",
  "serde_with",
+ "settings",
  "sha2",
  "tokio",
  "tracing",
